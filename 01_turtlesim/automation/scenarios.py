@@ -10,7 +10,7 @@ from restaurant import check_layout
 directory = Path(__file__).resolve().parent
 source = directory / "scenarios.json"
 if not source.exists():
-    source = directory.parent / "docs" / "scenarios.json"
+    source = directory.parent / "pages" / "scenarios.json"
 DEFINITIONS = json.loads(source.read_text(encoding="utf-8"))
 SCENARIOS = DEFINITIONS["scenarios"]
 FIELDS = DEFINITIONS["fields"]

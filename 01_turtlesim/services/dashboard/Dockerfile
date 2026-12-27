@@ -2,4 +2,4 @@
 FROM nginx@sha256:d7651a0bea498cc758e97b83fd83bfd43971169f4a5ef8009ccda1cec48813e7
 # 요청 전달 규칙과 화면 파일을 복사한다. 소스 변경 뒤 실행 화면에 반영하려면 다시 빌드한다.
 COPY services/dashboard/default.conf /etc/nginx/conf.d/default.conf
-COPY docs/ /usr/share/nginx/html/
+COPY pages/ /usr/share/nginx/html/

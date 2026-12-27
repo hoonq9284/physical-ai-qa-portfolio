@@ -1,6 +1,6 @@
 # 01. 가상 서빙 로봇 주행 검증 · ROS 2와 Turtlesim
 
-[![브라우저와 터미널에서 시작한 명령이 웹 서버와 제어 노드를 거쳐 Turtlesim에 도달하고, 수신한 자세로 경로를 표시하고 검증하는 구조](docs/architecture.svg)](docs/architecture.svg)
+[![가상의 SW 플랫폼(웹 브라우저) 터미널에서 시작한 명령이 웹 서버와 제어 노드를 거쳐 Turtlesim 컨테이너에 도달하고, 수신한 자세로 경로를 표시하고 검증하는 구조](docs/architecture.svg)](docs/architecture.svg)
 
 <details>
 <summary>주행 제어 노드와 Turtlesim 사이 통신 아키텍처</summary>
@@ -34,9 +34,13 @@
 
 </details>
 
-[전체 실습 목차](../README.md) · [직접 실행](#직접-실행) · [자동 검증](#자동-검증) · [통신 흐름](#통신-흐름)
+[전체 실습 목차](../README.md) · [직접 실행](#직접-실행) · [자동 검증](#자동-검증) · [통신 흐름](#통신-흐름) · [학습 문서](docs/ROS2.md)
 
-**서빙 로봇이 테이블 사이를 지나 지정한 자리에 도착하고, 사람이 지나가면 정지할까?** ROS 2 Jazzy와 Turtlesim으로 주행 명령과 실제 수신 위치를 비교한다. 1칸은 1 m다. 매장과 보행자는 제어 프로그램에서 계산하며 카메라나 물리 센서는 사용하지 않는다.
+**서빙 로봇이 테이블 사이를 지나 지정한 자리에 도착하고, 사람이 지나가면 정지할까?** ROS 2 Jazzy와 Turtlesim으로 주행 명령과 실제 수신 위치를 비교한다. 1칸은 1m 거리로 가정하고, 매장과 보행자는 제어 프로그램에서 계산하며 카메라나 물리 센서는 이 시뮬레이션에서는 사용하지 않는다.
+
+![가상 서빙 로봇 주행 검증 대시보드에서 매장 경로와 보행자 정지 거리, 회차별 결과, 주행 로그를 확인하는 화면](image.png)
+
+*보행자 횡단 중인 4회차 화면. 3회차는 정지 반응 시간이 119.7 ms로 기준을 충족했지만, 횡단 지점까지 남은 거리가 1.479 m로 기준인 1.5 m보다 짧아 FAIL로 판정됐다.*
 
 ## 직접 실행
 
@@ -48,7 +52,7 @@ docker compose up -d --build
 ```
 
 1. [자동 주행 검증](http://127.0.0.1:8766/)에서 **매장 설정**을 연다. 가로·세로와 테이블 수를 입력한 뒤 드래그 또는 방향키로 테이블을 배치한다.
-2. **서빙 주행**에서 **랜덤 주행**을 켜면 좌표를 입력하지 않아도 매 회차 접근 가능한 테이블을 자동으로 선택한다. 후보가 여러 개면 직전 테이블은 건너뛴다. 끄면 직접 테이블의 면이나 빈 바닥을 선택할 수 있다.
+2. **서빙 주행**에서 **랜덤 주행**을 켜면 좌표를 입력하지 않아도 매 회차 접근 가능한 테이블을 자동으로 선택한다. 후보가 여러 개면 직전 테이블은 건너뛴다. 랜덤 주행을 끄고 테이블을 누르면 선택한 면 앞을 목표로 잡는다. 가운데를 누르면 출발대 쪽 면을 고른다. 빈 바닥은 직접 목적지로 지정할 수 있다.
 3. **실험 실행**을 누른다. 주황색 점선은 계획 경로, 청록색 선은 수신한 좌표다. 랜덤 주행에서는 회차 시작 시 목표 좌표와 경로가 표시된다. **장애물**을 켜면 보행자가 횡단할 수 있는 경로만 후보로 쓴다.
 4. 반복 실행하면 **실제 주행결과**에 완료된 회차가 한 줄씩 쌓인다. 랜덤 주행에서는 테이블 번호도 표시한다. **전체 보기**에서 회차별 수치를 비교한다. 실험이 끝나면 행을 눌러 해당 회차의 경로와 로그를 확인하고 **목록**으로 돌아온다. 상세 화면의 속도 행을 누르면 명령과 수신값을 비교할 수 있다.
 5. 실험을 마친 뒤 새로고침하거나 새 탭을 열면 이전 결과는 표시되지 않는다. 전체 회차가 끝나면 **결과 저장**으로 한 파일을 내려받을 수 있다. 중간에 정지하면 완료된 회차는 화면에서만 확인한다. 주행 완료 후 자세 수신이 일시적으로 끊겨도 같은 화면에서 결과를 확인할 수 있다.
@@ -134,12 +138,11 @@ docker compose logs --follow --no-color --no-log-prefix controller
 ./automation/run.sh --live --scenario forward --distance 3 --linear-speed 1.5 --obstacle --stop-signal-delay-milliseconds 1200
 ./automation/run.sh --live --scenario left --angular-speed 90
 ./automation/run.sh --live --scenario arc --linear-speed 1 --angular-speed 45
-./automation/run.sh --recording automation/fixtures/turn-deviation.json
 ```
 
 `delivery`는 서빙 주행이다. `route`는 X축을 따라 이동한 뒤 Y축으로 방향을 바꾼다. `forward`와 `backward`는 X축, `left`와 `right`는 제자리 회전, `arc`는 원호, `stop`은 1초 정지를 시험한다. 터미널에서 동작 시험의 매장을 지정하려면 `--layout`을 사용한다.
 
-회차별 최대 오차의 평균, 표준편차, 최댓값과 95백분위를 확인할 수 있다. 신호 지연 1,200 ms인 전진 예시와 마지막 회전 오차 기록은 실패 검출용이다. 종료 코드는 통과 0, 실패 1, 판정 보류 2, 도구 오류(잘못된 입력·기록, 연결 실패 등) 3이다. 여러 회차에 실패와 보류가 섞여 있으면 실패를 우선한다. `--live --save`는 기본 서빙 주행이 통과했을 때만 예시 파일을 교체한다.
+회차별 최대 오차의 평균, 표준편차, 최댓값과 95백분위를 확인할 수 있다. 신호 지연을 1,200 ms로 설정한 전진 예시로 정지 실패를 검출할 수 있다. 종료 코드는 통과 0, 실패 1, 판정 보류 2, 도구 오류(잘못된 입력·기록, 연결 실패 등) 3이다. 여러 회차에 실패와 보류가 섞여 있으면 실패를 우선한다. `--live --save`는 기본 서빙 주행이 통과했을 때만 예시 파일을 교체한다.
 
 </details>
 
@@ -152,7 +155,7 @@ docker compose logs --follow --no-color --no-log-prefix controller
 
 ```text
 Browser                     dashboard             controller
-docs/controls.js            Nginx                 web_interface.py
+pages/controls.js           Nginx                 web_interface.py
       |                        |                         |
       | POST /commands/forward |                         |
       |----------------------->|------------------------>|
@@ -165,7 +168,7 @@ docs/controls.js            Nginx                 web_interface.py
       |<-----------------------|<------------------------|
       | 200 OK + JSON          |                         |
       v
-docs/trajectory.js
+pages/trajectory.js
 ```
 
 </details>
@@ -205,10 +208,11 @@ automation/run.sh  ---->  check.py
 | 위치 | 주요 파일 |
 |---|---|
 | [실행 환경](docker-compose.yml) | `docker-compose.yml`로 컨테이너 3개를 연결한다. `.dockerignore`가 빌드 대상을 제한하고 `services/robot.Dockerfile`이 제어 프로그램과 시뮬레이터를 준비한다. |
-| [docs/](docs/) | `index.html`, `style.css`가 화면을 구성한다. `app.js`가 실행 조건을 읽고 `controls.js`가 주행 명령을 전송한다. `restaurant.js`는 매장 배치, `trajectory.js`는 경로와 판정, `drive-log.js`는 로그 원문을 표시한다. |
+| [docs/](docs/) | 구조도와 [ROS 2](docs/ROS2.md) · [통신](docs/COMMUNICATION.md) · [운동학](docs/KINEMATICS.md) · [경로 계획](docs/NAVIGATION.md) · [판정 기준](docs/EVALUATION.md) 학습 문서 |
+| [pages/](pages/) | `index.html`, `style.css`가 화면을 구성한다. `app.js`가 실행 조건을 읽고 `controls.js`가 주행 명령을 전송한다. `restaurant.js`는 매장 배치, `trajectory.js`는 경로와 판정, `drive-log.js`는 로그 원문을 표시한다. `scenarios.json`은 화면과 제어기가 함께 읽는 실행 조건이다. |
 | [services/dashboard/](services/dashboard/) | `Dockerfile`로 웹 서버를 만들고 `default.conf`에서 제어 노드로 보낼 요청을 구분한다. |
 | [services/controller/](services/controller/) | `web_interface.py`가 명령을 접수하고 `motion.py`가 동작과 속도를 정한다. `navigation.py`는 경유점을 추종하고 `crossing.py`는 횡단 가능한 서빙 경로와 보행자 위치를 계산한다. `controller.py`가 ROS 2 통신과 반복 주행을 담당한다. `drive_log.py`는 같은 이벤트를 표준 출력과 회차 기록에 남긴다. |
-| [automation/](automation/) | `run.sh`가 `check.py`를 실행한다. `restaurant.py`가 매장 경로와 충돌을 검사하고 `scenarios.py`는 입력을 검사한다. `evaluation.py`는 오차와 통계를 계산한다. `fixtures/`에는 통과·실패 예시가 있다. |
+| [automation/](automation/) | `run.sh`가 `check.py`를 실행한다. `restaurant.py`가 매장 경로와 충돌을 검사하고 `scenarios.py`는 입력을 검사한다. `evaluation.py`는 오차와 통계를 계산한다. `fixtures/run.json`은 기본 서빙 주행 예시다. |
 | [tests/](tests/) | `run.sh`로 `test_restaurant.py`의 매장·경로 검사, `test_motion.py`의 주행·판정·종료 코드 검사, `test_controller.py`의 정지·초기화 검사, `test_web_interface.py`의 요청·응답 테스트, `test_drive_log.py`의 이벤트 정합성 테스트를 실행한다. |
 
 </details>
