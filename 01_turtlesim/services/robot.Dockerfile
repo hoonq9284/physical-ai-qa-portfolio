@@ -11,6 +11,6 @@ CMD ["ros2", "run", "turtlesim", "turtlesim_node"]
 # controller 쪽은 같은 설치 환경 위에서 직접 작성한 제어 노드와 판정 함수를 실행한다.
 FROM common AS controller
 WORKDIR /workspace
-COPY automation/restaurant.py automation/evaluation.py automation/scenarios.py docs/scenarios.json ./
+COPY automation/restaurant.py automation/evaluation.py automation/scenarios.py pages/scenarios.json ./
 COPY services/controller/ ./
 CMD ["python3", "-u", "controller.py"]

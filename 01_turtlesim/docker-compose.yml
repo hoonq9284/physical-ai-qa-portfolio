@@ -8,6 +8,7 @@ x-robot-settings: &robot-settings
 services:
   # 가상 서빙 로봇의 위치를 계산한다. offscreen으로 실행하므로 시뮬레이터 창은 따로 열리지 않는다.
   turtlesim:
+    container_name: turtlesim-turtlesim
     build:
       context: .
       dockerfile: services/robot.Dockerfile
@@ -20,6 +21,7 @@ services:
 
   # 웹 명령을 받고 가상 서빙 로봇과 메시지를 주고받는다. 공통 설정은 위에서 정의한 값을 가져온다.
   controller:
+    container_name: turtlesim-controller
     build:
       context: .
       dockerfile: services/robot.Dockerfile
@@ -32,6 +34,7 @@ services:
 
   # 브라우저에서 접근하는 유일한 입구다. 화면 파일을 제공하고 명령과 조회 요청을 전달한다.
   dashboard:
+    container_name: turtlesim-dashboard
     build:
       context: .
       dockerfile: services/dashboard/Dockerfile

@@ -59,6 +59,8 @@ class ControllerTests(unittest.TestCase):
         self.robot.handle_command(("stop", 11, None, None, []), 11)
 
     def test_manual_reconnect_keeps_store_origin_and_wall_guard(self):
+        # 수동 주행 중 위치 수신이 끊겨도 매장 원점과 벽의 위치가 바뀌면 안 된다.
+        # 2.26 m 전진한 상태에서 수신을 끊고 이동을 요청한다. 복구 후 좌표를 대조하고 벽 앞에서 전진이 차단되는지 본다.
         robot = self.robot
         robot.parameters = robot.experiment_id = robot.drive_log = None
         robot.layout = {"width": 10, "height": 8, "tables": []}
@@ -82,6 +84,8 @@ class ControllerTests(unittest.TestCase):
         self.assertEqual(robot.forward_speed, 0)
 
     def test_completed_run_survives_pose_loss_without_new_experiment(self):
+        # 주행을 마친 뒤 통신이 끊겨도 사용자가 확인하던 결과를 유지해야 한다.
+        # 마지막 수신 후 500 ms와 510 ms를 비교한다. 복구 시 연결 표시만 바뀌고 실험 번호·표본·판정은 같아야 한다.
         robot = self.robot
         robot.status = "completed"
         robot.completed_pose_available = True
@@ -111,6 +115,8 @@ class ControllerTests(unittest.TestCase):
         self.assertEqual(robot.server.runs, (record,))
 
     def test_stop_twice_keeps_results_and_logs_one_cancellation(self):
+        # 정지를 두 번 눌러도 이미 끝난 회차가 사라지거나 중단 로그가 두 번 남으면 안 된다.
+        # 2회차에 정지 명령을 연속으로 보낸다. 1회차 결과와 실험 번호, 중단 이벤트 한 건, 두 속도 0을 확인한다.
         self.stop()
         self.stop()
         self.assertEqual(self.robot.status, "stopped")
@@ -121,6 +127,8 @@ class ControllerTests(unittest.TestCase):
         self.assertEqual(self.robot.rotation_speed, 0)
 
     def test_stop_arriving_after_completion_does_not_switch_to_manual(self):
+        # 완료 처리 직후 도착한 정지 명령이 수동 주행을 시작하는지 검사한다.
+        # 완료 상태에서 정지를 보낸다. 상태와 실험 번호, 결과 수를 유지하고 속도 명령은 한 번 발행해야 한다.
         self.robot.status = "completed"
         self.stop()
         self.assertEqual(self.robot.status, "completed")
@@ -129,6 +137,8 @@ class ControllerTests(unittest.TestCase):
         self.robot.velocity_publisher.publish.assert_called_once()
 
     def test_reset_timeout_survives_missing_pose_then_recovery(self):
+        # 초기화 시간 초과 원인이 다음 제어 주기나 재연결 과정에서 사라지면 안 된다.
+        # 응답을 보류한 채 제한 시간을 넘긴다. 연결을 끊었다가 복구한 뒤에도 같은 실험의 중단 사유가 표시돼야 한다.
         robot = self.robot
         robot.status = "resetting"
         robot.start_pose = None
@@ -151,6 +161,8 @@ class ControllerTests(unittest.TestCase):
         self.assertEqual(robot.experiment_id, "test")
 
     def test_stop_during_reset_is_not_replaced_by_timeout(self):
+        # 초기화 중 사용자가 취소한 실험은 나중에 시간 초과로 바뀌면 안 된다.
+        # 초기화 응답을 기다리다가 정지한 뒤 제한 시간을 넘긴다. 취소 로그 한 건만 남고 오류가 없어야 한다.
         robot = self.robot
         robot.status = "resetting"
         robot.start_pose = None

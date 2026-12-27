@@ -1,8 +1,7 @@
 *
 !services/
-!docs/
+!pages/
 !automation/
 **/__pycache__/
 **/*.pyc
-docs/architecture.svg
 automation/fixtures/
