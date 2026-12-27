@@ -1,0 +1,8 @@
+*
+!services/
+!docs/
+!automation/
+**/__pycache__/
+**/*.pyc
+docs/architecture.svg
+automation/fixtures/

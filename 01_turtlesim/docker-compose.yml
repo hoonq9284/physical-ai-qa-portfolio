@@ -1,0 +1,47 @@
+# ROS 2 (Robot Operating System 2) 통신 설정은 두 노드가 공유한다.
+# LOCALHOST는 컨테이너 자신의 내부만 가리킨다. 이제 같은 가상 네트워크에서 서로 찾아야 한다.
+x-robot-settings: &robot-settings
+  # 같은 통신 그룹 번호를 써야 두 노드가 서로를 찾는다. 42는 이 실습에 선택한 번호다.
+  ROS_DOMAIN_ID: "42"
+  ROS_AUTOMATIC_DISCOVERY_RANGE: SUBNET
+
+services:
+  # 가상 서빙 로봇의 위치를 계산한다. offscreen으로 실행하므로 시뮬레이터 창은 따로 열리지 않는다.
+  turtlesim:
+    build:
+      context: .
+      dockerfile: services/robot.Dockerfile
+      target: simulator
+    environment:
+      <<: *robot-settings
+      QT_QPA_PLATFORM: offscreen
+    init: true
+    networks: [motion]
+
+  # 웹 명령을 받고 가상 서빙 로봇과 메시지를 주고받는다. 공통 설정은 위에서 정의한 값을 가져온다.
+  controller:
+    build:
+      context: .
+      dockerfile: services/robot.Dockerfile
+      target: controller
+    environment: *robot-settings
+    init: true
+    networks: [motion]
+    # 실행 순서만 정한다. 로봇 통신 준비 여부는 controller.py에서 따로 확인한다.
+    depends_on: [turtlesim]
+
+  # 브라우저에서 접근하는 유일한 입구다. 화면 파일을 제공하고 명령과 조회 요청을 전달한다.
+  dashboard:
+    build:
+      context: .
+      dockerfile: services/dashboard/Dockerfile
+    ports:
+      # Mac의 8766번 포트를 웹 컨테이너의 8080번 포트에 연결한다. 다른 컴퓨터에는 열지 않는다.
+      - "127.0.0.1:8766:8080"
+    networks: [motion]
+    depends_on: [controller]
+
+networks:
+  motion:
+    # 같은 가상 네트워크 안에서 서비스 이름으로 서로 접근할 수 있다.
+    driver: bridge
