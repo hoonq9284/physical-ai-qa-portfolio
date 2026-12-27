@@ -139,7 +139,7 @@ docker compose logs --follow --no-color --no-log-prefix controller
 
 `delivery`는 서빙 주행이다. `route`는 X축을 따라 이동한 뒤 Y축으로 방향을 바꾼다. `forward`와 `backward`는 X축, `left`와 `right`는 제자리 회전, `arc`는 원호, `stop`은 1초 정지를 시험한다. 터미널에서 동작 시험의 매장을 지정하려면 `--layout`을 사용한다.
 
-회차별 최대 오차의 평균, 표준편차, 최댓값과 95백분위를 확인할 수 있다. 신호 지연 1,200 ms인 전진 예시와 마지막 회전 오차 기록은 실패 검출용이다. 종료 코드는 통과 0, 실패 1, 판정 보류 또는 잘못된 입력 2다. 여러 회차에 실패와 보류가 섞여 있으면 실패를 우선한다.
+회차별 최대 오차의 평균, 표준편차, 최댓값과 95백분위를 확인할 수 있다. 신호 지연 1,200 ms인 전진 예시와 마지막 회전 오차 기록은 실패 검출용이다. 종료 코드는 통과 0, 실패 1, 판정 보류 2, 도구 오류(잘못된 입력·기록, 연결 실패 등) 3이다. 여러 회차에 실패와 보류가 섞여 있으면 실패를 우선한다.
 
 </details>
 
@@ -173,7 +173,7 @@ docs/trajectory.js
 <details>
 <summary>자동 검증 · 새 주행과 저장 파일 비교</summary>
 
-`GET /state`로 진행 상황과 현재 회차를 확인하고, 완료 후 `GET /runs`로 전체 기록을 받는다. 각 회차의 표본으로 재계산한 결과를 저장된 판정과 대조한다.
+`GET /state`로 진행 상황을 확인한다. 완료 화면에는 경로를 간추린 표본과 판정에 쓰인 지점의 측정값을 표시한다. 완료 후 `GET /runs`로 전체 기록을 받는다. 각 회차의 표본으로 재계산한 결과를 저장된 판정과 대조한다.
 
 ```text
 automation/run.sh  ---->  check.py
@@ -209,7 +209,7 @@ automation/run.sh  ---->  check.py
 | [services/dashboard/](services/dashboard/) | `Dockerfile`로 웹 서버를 만들고 `default.conf`에서 제어 노드로 보낼 요청을 구분한다. |
 | [services/controller/](services/controller/) | `web_interface.py`가 명령을 접수하고 `motion.py`가 동작과 속도를 정한다. `navigation.py`는 경유점을 추종하고 `crossing.py`는 횡단 가능한 서빙 경로와 보행자 위치를 계산한다. `controller.py`가 ROS 2 통신과 반복 주행을 담당한다. `drive_log.py`는 같은 이벤트를 표준 출력과 회차 기록에 남긴다. |
 | [automation/](automation/) | `run.sh`가 `check.py`를 실행한다. `restaurant.py`가 매장 경로와 충돌을 검사하고 `scenarios.py`는 입력을 검사한다. `evaluation.py`는 오차와 통계를 계산한다. `fixtures/`에는 통과·실패 예시가 있다. |
-| [tests/](tests/) | `run.sh`로 `test_restaurant.py`의 매장·경로 검사, `test_motion.py`의 주행·판정 테스트와 `test_web_interface.py`의 요청·응답 테스트, `test_drive_log.py`의 이벤트 정합성 테스트를 실행한다. |
+| [tests/](tests/) | `run.sh`로 `test_restaurant.py`의 매장·경로 검사, `test_motion.py`의 주행·판정·종료 코드 검사, `test_controller.py`의 정지·초기화 검사, `test_web_interface.py`의 요청·응답 테스트, `test_drive_log.py`의 이벤트 정합성 테스트를 실행한다. |
 
 </details>
 

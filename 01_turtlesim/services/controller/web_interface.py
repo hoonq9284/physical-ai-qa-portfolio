@@ -1,6 +1,7 @@
 """명령 접수와 상태 조회만 담당한다. ROS 2 통신은 controller.py가 맡는다."""
 
 import json
+import math
 import time
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from queue import SimpleQueue
@@ -15,6 +16,28 @@ from scenarios import parameters_for
 
 def encode(value):
     return json.dumps(value, ensure_ascii=False, allow_nan=False, separators=(",", ":")).encode()
+
+
+def dashboard_samples(samples, report):
+    # 경로를 그릴 표본은 약 300개로 줄이되, 실제 좌표를 조회하는 시점은 건너뛰지 않는다.
+    step = math.ceil(len(samples) / 300)
+    if step <= 1:
+        return samples
+    required = {point.get("sample_seconds") for point in report.get("checkpoints", [])}
+    stop = report.get("stopping") or {}
+    required.update((stop.get("entry_seconds"), stop.get("collision_seconds")))
+    # 응답 시간은 두 시각의 차이이므로 다시 더할 때 생기는 부동소수점 오차를 허용한다.
+    stopped_at = None
+    if stop.get("entry_seconds") is not None and stop.get("response_seconds") is not None:
+        stopped_at = stop["entry_seconds"] + stop["response_seconds"]
+    return [
+        sample
+        for index, sample in enumerate(samples)
+        if index % step == 0
+        or index == len(samples) - 1
+        or sample["elapsed_seconds"] in required
+        or (stopped_at is not None and abs(sample["elapsed_seconds"] - stopped_at) < 1e-8)
+    ]
 
 
 class ControlServer(ThreadingHTTPServer):
@@ -36,6 +59,9 @@ class ControlServer(ThreadingHTTPServer):
 
     def update_snapshot(self, state):
         # 직렬화가 끝난 상태만 조회할 수 있다. 전체 표본 묶음은 별도 요청 시에만 전송한다.
+        if state["status"] in ("completed", "stopped", "waiting") and state.get("samples"):
+            # /runs에 있는 원본과 판정 결과는 그대로 두고 화면용 사본만 줄인다.
+            state = {**state, "samples": dashboard_samples(state["samples"], state.get("report") or {})}
         body = encode(state)
         with self.lock:
             self.snapshot = body

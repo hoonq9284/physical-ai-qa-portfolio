@@ -3,6 +3,7 @@
 import argparse
 import json
 import math
+import sys
 import time
 from pathlib import Path
 from urllib.error import HTTPError
@@ -164,8 +165,15 @@ def print_results(reports):
     return 2 if counts["INCOMPLETE"] else 0
 
 
+class VerificationParser(argparse.ArgumentParser):
+    def error(self, message):
+        # 2는 주행은 끝났지만 측정 근거가 부족한 경우에만 사용한다.
+        self.print_usage(sys.stderr)
+        self.exit(3, f"{self.prog}: 오류: {message}\n")
+
+
 def main():
-    parser = argparse.ArgumentParser(description=__doc__)
+    parser = VerificationParser(description=__doc__)
     source = parser.add_mutually_exclusive_group()
     source.add_argument("--recording", type=Path, help="저장된 한 회 또는 반복 실험 파일")
     source.add_argument("--live", action="store_true", help="초기화 후 자동 주행")
@@ -217,7 +225,9 @@ def main():
             with options.output.open("x", encoding="utf-8") as output:
                 json.dump({"runs": runs}, output, ensure_ascii=False, indent=2)
         elif options.save:
-            RECORDING_PATH.write_text(json.dumps(runs[0], ensure_ascii=False, indent=2) + "\n")
+            RECORDING_PATH.write_text(
+                json.dumps(runs[0], ensure_ascii=False, indent=2) + "\n", encoding="utf-8"
+            )
         return print_results(reports)
     except HTTPError as error:
         parser.error(f"웹 요청 오류 {error.code}. 시뮬레이터와 진행 중인 실험을 확인하세요.")

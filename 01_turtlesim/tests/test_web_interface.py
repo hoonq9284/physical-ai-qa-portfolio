@@ -41,6 +41,27 @@ class RequestTests(unittest.TestCase):
         finally:
             connection.close()
 
+    def test_completed_snapshot_keeps_measurements_and_runs_keeps_every_sample(self):
+        samples = [{"elapsed_seconds": i / 50} for i in range(6000)]
+        report = {
+            "checkpoints": [{"sample_seconds": 0.14}],
+            "stopping": {"entry_seconds": 1.02, "response_seconds": 0.12, "collision_seconds": 1.26},
+        }
+        record = {"status": "completed", "samples": samples, "report": report}
+        self.server.runs = (record,)
+        self.addCleanup(setattr, self.server, "runs", ())
+        self.server.update_snapshot(record)
+        for _ in range(2):
+            status, state = self.request("GET", "/state")
+            self.assertEqual(status, 200)
+            self.assertEqual(state["report"], report)
+            self.assertLessEqual(len(state["samples"]), 305)
+            times = [item["elapsed_seconds"] for item in state["samples"]]
+            self.assertEqual(times, sorted(set(times)))
+            self.assertTrue({0, 0.14, 1.02, 1.14, 1.26, 119.98}.issubset(times))
+        self.assertEqual(self.request("GET", "/runs")[1]["runs"][0]["samples"], samples)
+        self.assertEqual(len(record["samples"]), 6000)
+
     def test_accepted_is_not_completed(self):
         self.assertEqual(self.request("POST", "/commands/forward")[0], 202)
         self.assertEqual(self.request("GET", "/state"), (200, {"status": "manual"}))

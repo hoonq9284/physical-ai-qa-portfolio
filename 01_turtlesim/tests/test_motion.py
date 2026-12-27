@@ -5,7 +5,7 @@ import math
 import random
 import sys
 import unittest
-from contextlib import redirect_stdout
+from contextlib import redirect_stderr, redirect_stdout
 from copy import deepcopy
 from io import StringIO
 from pathlib import Path
@@ -15,7 +15,7 @@ from unittest.mock import patch
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "automation"))
 sys.path.insert(0, str(ROOT / "services" / "controller"))
-from check import capture_runs, print_results, reports_agree, verify_recordings
+from check import capture_runs, main, print_results, reports_agree, verify_recordings
 from crossing import choose_crossing, pedestrian_at, stop_signal_due
 from evaluation import (
     Checkpoint,
@@ -33,7 +33,7 @@ from scenarios import parameters_for
 
 # 시험마다 파일을 새로 읽는다. 일부러 표본을 지우거나 뒤집어도 원본 파일과 다음 시험에는 영향이 없다.
 def read_recording(relative_path):
-    return json.loads((ROOT / relative_path).read_text())
+    return json.loads((ROOT / relative_path).read_text(encoding="utf-8"))
 
 
 def sample(seconds, horizontal=0, vertical=0, heading=0):
@@ -119,6 +119,32 @@ class MotionTests(unittest.TestCase):
         self.assertTrue(reports_agree(0.18528948261716857, 0.1852894826171686))
         self.assertFalse(reports_agree({"verdict": "PASS"}, {"verdict": "FAIL"}))
         self.assertFalse(reports_agree({"collision": 0}, {"collision": False}))
+
+    def test_tool_errors_are_distinct_from_incomplete_runs(self):
+        for arguments in (["--unknown"], ["--recording", "missing.json"], ["--live"]):
+            with (
+                self.subTest(arguments=arguments),
+                patch.object(sys, "argv", ["check.py", *arguments]),
+                patch("check.fetch", side_effect=ConnectionError("연결 실패")),
+                redirect_stderr(StringIO()),
+                self.assertRaises(SystemExit) as error,
+            ):
+                main()
+            self.assertEqual(error.exception.code, 3)
+
+    def test_save_requests_utf8_without_replacing_the_fixture(self):
+        recording = read_recording("automation/fixtures/run.json")
+        with (
+            patch.object(sys, "argv", ["check.py", "--live", "--save"]),
+            patch("check.capture_runs", return_value=[recording]),
+            patch("check.RECORDING_PATH") as destination,
+            redirect_stdout(StringIO()),
+        ):
+            self.assertEqual(main(), 0)
+        saved = destination.write_text.call_args
+        self.assertEqual(saved.kwargs["encoding"], "utf-8")
+        self.assertIn("서빙", saved.args[0])
+        self.assertEqual(json.loads(saved.args[0]), recording)
 
     def test_batch_failure_exit_code_precedes_missing_data(self):
         failure = evaluate_run(read_recording("automation/fixtures/turn-deviation.json"))

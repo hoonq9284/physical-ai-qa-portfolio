@@ -38,14 +38,29 @@ export function startControls({
   layout: defaultLayout,
 }) {
   let layout = structuredClone(defaultLayout);
+  // 매장 없이 실행한 주행을 볼 때는 빈 지도만 그린다. 편집하던 매장은 다음 설정에 재사용한다.
+  const openFloor = { width: 10, height: 10, tables: [] };
+  let showOpenFloor = false;
+  const visibleLayout = () => (showOpenFloor ? openFloor : layout);
+
+  function defaultDestination() {
+    const point = layout.tables.length ? servicePoint(layout, layout.tables[0]) : { x: 1, y: 0 };
+    return { target_x: point.x, target_y: point.y };
+  }
   let previewNumber = 0,
     planReady = false;
-  function layoutLabel() {
+  function showLayout(withoutLayout = false) {
+    showOpenFloor = withoutLayout;
+    if (showOpenFloor) {
+      element("layout-label").textContent = "매장 미지정 · 테이블 없음";
+      return;
+    }
     element("layout-label").textContent =
       `${layout.width} × ${layout.height} m · ${layout.tables.length}개 테이블`;
   }
   function resetManual() {
     release();
+    showLayout();
     drawPlan(null, layout);
     send("reset", layout);
   }
@@ -53,21 +68,19 @@ export function startControls({
     () => layout,
     (next) => {
       layout = next;
-      layoutLabel();
+      showLayout();
       const values = parameters();
       // 배치를 바꾸면 테이블 번호와 좌표가 달라질 수 있으므로 첫 서빙 지점을 새로 제안한다.
       if (values.scenario === "delivery") {
-        const point = layout.tables.length ? servicePoint(layout, layout.tables[0]) : { x: 1, y: 0 };
-        values.target_x = point.x;
-        values.target_y = point.y;
-        manualDestination = { target_x: point.x, target_y: point.y };
+        manualDestination = defaultDestination();
+        Object.assign(values, manualDestination);
       }
       createFields(values);
       if (manual) resetManual();
       else edit();
     },
   );
-  layoutLabel();
+  showLayout();
   const form = element("parameters"),
     scenario = element("scenario"),
     iteration = element("iteration");
@@ -134,7 +147,8 @@ export function startControls({
   }
   function selection(event) {
     const { x, y } = mapPosition(event);
-    if (Math.abs(x) > layout.width / 2 || Math.abs(y) > layout.height / 2) return;
+    const floor = visibleLayout();
+    if (Math.abs(x) > floor.width / 2 || Math.abs(y) > floor.height / 2) return;
     if (scenario.value === "delivery") {
       const goal = servicePoint(layout, { x, y });
       return { ...goal, values: { target_x: goal.x, target_y: goal.y } };
@@ -187,7 +201,8 @@ export function startControls({
     edit();
   };
   function parameters() {
-    const values = { scenario: scenario.value, layout };
+    const values = { scenario: scenario.value };
+    if (!showOpenFloor) values.layout = layout;
     for (const input of form.querySelectorAll("input[name]")) {
       if (input.readOnly) continue;
       if (input === signalDelay && element("delay-option").hidden) continue;
@@ -203,10 +218,7 @@ export function startControls({
   // 각 시나리오에 쓰는 조건만 노출한다. 범위와 초기값은 서버와 같은 파일에서 읽는다.
   function createFields(values = {}) {
     scenario.value = values.scenario || scenario.value;
-    if (values.layout) {
-      layout = values.layout;
-      layoutLabel();
-    }
+    if (values.layout) layout = values.layout;
     const container = element("fields");
     container.replaceChildren(scenario.parentElement);
     randomTable.hidden = scenario.value !== "delivery";
@@ -330,7 +342,7 @@ export function startControls({
           ? "곡선 길이 0.5 m 이상, 가로·세로 각각 4 m 이하로 설정하세요."
           : "X, Y 중 하나는 원점에서 0.5 m 이상 떨어져야 합니다.";
       element("criteria").textContent = plan.textContent;
-      drawPlan(null, layout);
+      drawPlan(null, visibleLayout());
       return;
     }
     const values = parameters();
@@ -338,7 +350,7 @@ export function startControls({
       for (const name of coordinateNames) form.elements[name].value = "";
     }
     // 실행 시와 같은 서버 경로 계산을 사용한다. 늦게 도착한 이전 편집 응답은 폐기한다.
-    drawPlan(values, layout, currentPlan);
+    drawPlan(values, visibleLayout(), currentPlan);
     let path = currentPlan;
     if (!path) {
       element("expected-points").replaceChildren();
@@ -385,18 +397,19 @@ export function startControls({
       const amount = values.angle ? `${values.angle}°` : `${values.distance} m`;
       plan.textContent = `${amount} ${scenarios[values.scenario].name} → 0.5초 정지`;
     }
-    drawPlan(values, layout, path);
+    drawPlan(values, visibleLayout(), path);
     displayExpectations(values, stopping, null, path);
     element("status").textContent = values.random_table ? "자동 선택 대기" : "목표 미리보기";
   }
   function edit() {
+    showLayout();
     dirty = true;
     lastDisplay = null;
     message("");
     preview();
   }
   scenario.onchange = () => {
-    createFields();
+    createFields(scenario.value === "delivery" ? defaultDestination() : {});
     edit();
   };
   element("fields").oninput = (event) => {
@@ -734,6 +747,8 @@ export function startControls({
       (newExperiment || form.dataset.experiment !== state.experiment_id)
     ) {
       createFields(state.parameters);
+      showLayout(!state.parameters.layout);
+      if (state.parameters.random_table && !manualDestination) manualDestination = defaultDestination();
       preview(state.plan || {});
       form.dataset.experiment = state.experiment_id;
     }

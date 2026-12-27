@@ -3,7 +3,7 @@
 import math
 import time
 from collections import deque
-from datetime import UTC, datetime
+from datetime import datetime, timezone
 
 import rclpy
 from crossing import choose_crossing, pedestrian_at, select_table, stop_signal_due
@@ -124,7 +124,7 @@ class MotionController(Node):
     def start_recording(self, now):
         self.start_pose = self.latest_pose
         self.start_seconds = now
-        self.started_at = datetime.now(UTC).isoformat()
+        self.started_at = datetime.now(timezone.utc).isoformat()  # noqa: UP017 - 로컬 Python 3.9 지원
         self.samples.clear()
         self.navigator = Navigator(self.parameters, self.plan) if self.parameters and self.plan else None
         self.crossing = None
@@ -168,17 +168,27 @@ class MotionController(Node):
             self.begin_reset(now)
             return
 
+        # 뒤늦게 도착한 정지 명령은 속도만 0으로 유지한다. 수동 모드로 전환하지 않는다.
+        if command == "stop" and self.status in ("stopped", "completed", "waiting"):
+            self.publish_velocity("stop")
+            return
+
         # 정지 요청은 초기화 중에도 남은 반복을 취소한다. 끝난 회차만 통계에 남긴다.
         if self.status in ("resetting", "automatic") and command == "stop":
             elapsed = now - self.start_seconds if self.start_pose else 0.0
+            if self.reset_request is not None:
+                # 취소한 회차의 늦은 응답이나 시간 초과가 중단 원인을 바꾸면 안 된다.
+                self.reset_request.cancel()
+                self.reset_request = self.latest_pose = None
             self.status = "stopped"
             self.publish_velocity("stop", elapsed)
             if self.drive_log:
                 self.drive_log.emit(elapsed, "run_cancelled")
-            self.publish_state(
-                samples=list(self.samples) if self.start_pose else [],
-                crossing=self.crossing if self.start_pose else None,
-            )
+            self.interruption = {
+                "samples": list(self.samples) if self.start_pose else [],
+                "crossing": self.crossing if self.start_pose else None,
+            }
+            self.publish_state(**self.interruption)
             return
         if self.start_pose is None:
             # 초기화 도중 중단 후 수동 입력이 오면 새 자세를 기준으로 시작한다.
@@ -188,6 +198,7 @@ class MotionController(Node):
             self.results, self.summary = [], summarize([])
             self.start_recording(now)
         if self.status != "manual":
+            self.interruption = None
             self.parameters = self.experiment_id = self.drive_log = None
             self.results, self.summary = [], summarize([])
             self.status = "manual"
@@ -211,7 +222,8 @@ class MotionController(Node):
                 self.status = "stopped"
                 if self.drive_log:
                     self.drive_log.emit(0.0, "reset_timeout")
-                self.publish_state(error="초기화 응답 시간이 초과되었습니다.")
+                self.interruption = {"error": "초기화 응답 시간이 초과되었습니다."}
+                self.publish_state(**self.interruption)
             # 이전 회차의 마지막 수신값을 새 회차의 원점으로 쓰지 않는다.
             self.reset_request = self.latest_pose = None
             return
@@ -222,6 +234,10 @@ class MotionController(Node):
             self.velocity_publisher.get_subscription_count() > 0
             and self.reset_service.service_is_ready()
         )
+        # 초기화 취소·시간 초과 직후에는 이전 회차의 자세를 의도적으로 비웠다.
+        # 실제 ROS 2 연결이 유지되는 동안 다음 자세가 오기 전에도 중단 결과를 보존한다.
+        if connected and self.status == "stopped" and self.latest_pose is None:
+            return
         if not connected or self.latest_pose is None or now - self.last_received_seconds > 0.5:
             # 통신이 복구되어도 중단된 실험을 임의로 재개하지 않는다.
             if self.status != "waiting":
@@ -235,9 +251,8 @@ class MotionController(Node):
                         "samples": list(self.samples) if self.start_pose else [],
                         "crossing": self.crossing if self.start_pose else None,
                     }
-                else:
+                elif not self.interruption:
                     self.parameters = self.experiment_id = self.drive_log = None
-                    self.interruption = None
                 self.start_pose = None
                 self.status = "waiting"
                 self.publish_state(**(self.interruption or {}))
@@ -246,7 +261,6 @@ class MotionController(Node):
             # 통신 복구는 새 주행 명령이 아니다. 완료한 회차만 집계하고 중단 사유를 유지한다.
             self.status = "stopped"
             self.publish_state(**self.interruption)
-            self.interruption = None
             return
         if self.status == "stopped":
             return
