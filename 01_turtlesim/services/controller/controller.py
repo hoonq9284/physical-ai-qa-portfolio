@@ -41,6 +41,7 @@ class MotionController(Node):
         self.last_received_seconds = self.manual_deadline = 0
         self.next_snapshot_seconds = 0
         self.status = "waiting"
+        self.completed_pose_available = True
         self.command = "stop"
         self.parameters = self.experiment_id = None
         self.results = []
@@ -97,6 +98,8 @@ class MotionController(Node):
             "results": self.results,
             "summary": self.summary,
         }
+        if self.status == "manual":
+            state["manual_layout"] = self.layout
         if self.drive_log and self.experiment_id:
             state["plan"] = self.plan
             state["raw_log"] = self.drive_log.raw_log
@@ -194,19 +197,13 @@ class MotionController(Node):
             }
             self.publish_state(**self.interruption)
             return
-        if self.start_pose is None:
-            # 초기화 도중 중단 후 수동 입력이 오면 새 자세를 기준으로 시작한다.
-            if self.status != "stopped" or self.latest_pose is None or self.reset_request is not None:
-                return
-            self.parameters = self.experiment_id = self.drive_log = None
-            self.results, self.summary = [], summarize([])
-            self.start_recording(now)
-        if self.status != "manual":
-            self.interruption = None
-            self.parameters = self.experiment_id = self.drive_log = None
-            self.results, self.summary = [], summarize([])
-            self.status = "manual"
-            self.next_snapshot_seconds = 0
+        # 수동 주행은 배치 초기화를 거쳐야 한다. 접수 후 상태가 바뀐 명령도 적용하지 않는다.
+        if self.status != "manual" or self.start_pose is None:
+            return
+        if command != "stop" and (
+            not self.layout or (parameters is not None and parameters != self.layout)
+        ):
+            return
         # 대기열에서 지연된 수동 명령도 접수 시각으로부터 유효 시간을 계산한다.
         self.manual_deadline = received_seconds + MANUAL_COMMAND_LIFETIME_SECONDS
         self.publish_velocity(command if now < self.manual_deadline else "stop")
@@ -238,11 +235,21 @@ class MotionController(Node):
             self.velocity_publisher.get_subscription_count() > 0
             and self.reset_service.service_is_ready()
         )
+        pose_available = (
+            connected and self.latest_pose is not None and now - self.last_received_seconds <= 0.5
+        )
+        if self.status == "completed":
+            # 결과 판정은 이미 끝났다. 자세 수신 여부만 갱신하고 완료 기록과 로그는 그대로 둔다.
+            # 짧은 단절 중에도 자동 검증 도구는 같은 실험 번호로 /runs를 읽을 수 있다.
+            if self.completed_pose_available != pose_available:
+                self.completed_pose_available = pose_available
+                self.publish_state(**self.server.runs[-1], pose_available=pose_available)
+            return
         # 초기화 취소·시간 초과 직후에는 이전 회차의 자세를 의도적으로 비웠다.
         # 실제 ROS 2 연결이 유지되는 동안 다음 자세가 오기 전에도 중단 결과를 보존한다.
         if connected and self.status == "stopped" and self.latest_pose is None:
             return
-        if not connected or self.latest_pose is None or now - self.last_received_seconds > 0.5:
+        if not pose_available:
             # 통신이 복구되어도 중단된 실험을 임의로 재개하지 않는다.
             if self.status != "waiting":
                 elapsed = now - self.start_seconds if self.start_pose else 0.0
@@ -306,8 +313,6 @@ class MotionController(Node):
                 self.publish_velocity(planned_command(driving_seconds, self.schedule), elapsed)
                 if driving_seconds >= self.schedule[-1][0]:
                     self.status = "completed"
-        elif self.status in ("completed", "stopped"):
-            return
         elif self.command != "stop" and now >= self.manual_deadline:
             self.publish_velocity("stop")
         elif self.status == "manual" and self.forward_speed:
@@ -449,7 +454,9 @@ class MotionController(Node):
             if len(self.results) < self.parameters["repetitions"]:
                 self.begin_reset(now)
                 return
+            self.completed_pose_available = True
             current["report"] = report
+            current["pose_available"] = True
         self.publish_state(**current)
 
 

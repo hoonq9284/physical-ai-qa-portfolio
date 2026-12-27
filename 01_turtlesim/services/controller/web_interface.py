@@ -52,6 +52,7 @@ class ControlServer(ThreadingHTTPServer):
         self.busy = False
         self.pending_reset = False
         self.ready = False
+        self.manual_layout = None
         self.runs = ()
 
     def start(self):
@@ -65,7 +66,8 @@ class ControlServer(ThreadingHTTPServer):
         body = encode(state)
         with self.lock:
             self.snapshot = body
-            self.ready = state["status"] != "waiting"
+            self.ready = state["status"] != "waiting" and state.get("pose_available", True)
+            self.manual_layout = state.get("manual_layout") if state["status"] == "manual" else None
             # 접수 직후 이전 수동 주행의 상태가 늦게 도착해도 다음 요청을 받지 않는다.
             # 제어 노드가 초기화를 시작한 뒤부터는 실제 주행 상태를 따른다.
             if state["status"] in ("resetting", "automatic"):
@@ -105,9 +107,10 @@ class ControlRequestHandler(BaseHTTPRequestHandler):
             not self.path.startswith("/commands/") or command not in ALLOWED_COMMANDS
         ):
             return self.respond(encode({"error": "알 수 없는 명령입니다."}), 400)
+        movement = command not in ("run", "stop", "reset", "/plan")
         try:
             size = int(self.headers.get("Content-Length", 0))
-            if not 0 <= size <= 4096 or (size and command not in ("run", "reset", "/plan")):
+            if not 0 <= size <= 4096 or (size and command == "stop"):
                 raise ValueError("요청 크기 또는 명령의 입력 조건을 확인하세요.")
             options = json.loads(self.rfile.read(size)) if size else {}
             parameters = None
@@ -128,7 +131,7 @@ class ControlRequestHandler(BaseHTTPRequestHandler):
                             preview["crossing_seconds"] = crossing["duration_seconds"]
                 if command == "/plan":
                     return self.respond(encode(preview))
-            elif command == "reset" and size:
+            elif (command == "reset" or movement) and size:
                 parameters = check_layout(options)
         except (ValueError, TypeError, OverflowError, RecursionError) as error:
             return self.respond(encode({"error": str(error)}), 400)
@@ -140,6 +143,12 @@ class ControlRequestHandler(BaseHTTPRequestHandler):
                 status, body = 503, {"error": "시뮬레이터 연결을 기다려 주세요."}
             elif self.server.busy and command != "stop":
                 status, body = 409, {"error": "진행 중인 실험을 먼저 정지하세요."}
+            elif movement and (
+                self.server.manual_layout is None
+                or (parameters is not None and parameters != self.server.manual_layout)
+            ):
+                # 제어기 재시작이나 다른 탭의 배치 변경 직후 도착한 이동 명령도 거절한다.
+                status, body = 409, {"error": "수동 주행 전에 현재 매장 배치로 위치를 초기화하세요."}
             else:
                 if command in ("run", "reset"):
                     self.server.pending_reset = True

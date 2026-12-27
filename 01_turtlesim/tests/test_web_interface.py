@@ -62,9 +62,33 @@ class RequestTests(unittest.TestCase):
         self.assertEqual(self.request("GET", "/runs")[1]["runs"][0]["samples"], samples)
         self.assertEqual(len(record["samples"]), 6000)
 
+    def test_completed_run_is_readable_while_commands_wait_for_pose(self):
+        state = {"status": "completed", "pose_available": False, "experiment_id": "test"}
+        self.server.update_snapshot(state)
+        self.assertEqual(self.request("GET", "/state"), (200, state))
+        self.assertEqual(self.request("POST", "/commands/run")[0], 503)
+        self.assertEqual(self.request("POST", "/commands/stop")[0], 202)
+        self.server.update_snapshot({**state, "pose_available": True})
+        self.assertEqual(self.request("POST", "/commands/run")[0], 202)
+
+    def test_manual_motion_requires_applied_layout_and_rejects_stale_map(self):
+        layout = {"width": 8, "height": 6, "tables": []}
+        self.assertEqual(self.request("POST", "/commands/forward")[0], 409)
+        self.assertEqual(self.request("POST", "/commands/forward", json.dumps(layout))[0], 409)
+        self.server.update_snapshot({"status": "manual", "manual_layout": layout})
+        stale = {**layout, "tables": [{"x": 2, "y": 0}]}
+        self.assertEqual(self.request("POST", "/commands/forward", json.dumps(stale))[0], 409)
+        self.assertTrue(self.server.commands.empty())
+        self.assertEqual(self.request("POST", "/commands/forward", json.dumps(layout))[0], 202)
+        self.server.update_snapshot({"status": "manual", "manual_layout": None})
+        self.assertEqual(self.request("POST", "/commands/forward", json.dumps(layout))[0], 409)
+        self.assertEqual(self.request("POST", "/commands/stop")[0], 202)
+
     def test_accepted_is_not_completed(self):
+        state = {"status": "manual", "manual_layout": {"width": 8, "height": 6, "tables": []}}
+        self.server.update_snapshot(state)
         self.assertEqual(self.request("POST", "/commands/forward")[0], 202)
-        self.assertEqual(self.request("GET", "/state"), (200, {"status": "manual"}))
+        self.assertEqual(self.request("GET", "/state"), (200, state))
         self.assertEqual(self.server.commands.get_nowait()[0], "forward")
 
     def test_second_run_blocked_but_stop_available(self):

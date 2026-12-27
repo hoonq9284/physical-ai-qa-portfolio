@@ -81,6 +81,35 @@ class ControllerTests(unittest.TestCase):
         self.assertEqual(robot.guard, "wall")
         self.assertEqual(robot.forward_speed, 0)
 
+    def test_completed_run_survives_pose_loss_without_new_experiment(self):
+        robot = self.robot
+        robot.status = "completed"
+        robot.completed_pose_available = True
+        record = {
+            "status": "completed",
+            "experiment_id": "test",
+            "report": robot.results[0],
+            "samples": [{"elapsed_seconds": 1}],
+        }
+        robot.server.runs = (record,)
+        self.tick(11.5)
+        robot.server.update_snapshot.assert_not_called()
+        self.tick(11.51)
+        offline = robot.server.update_snapshot.call_args.args[0]
+        self.assertFalse(offline["pose_available"])
+        self.assertEqual(offline["status"], "completed")
+        self.tick(12)
+        robot.server.update_snapshot.assert_called_once()
+        robot.last_received_seconds = 12.05
+        self.tick(12.06)
+        recovered = robot.server.update_snapshot.call_args.args[0]
+        self.assertEqual(recovered, {**offline, "pose_available": True})
+        self.assertEqual(recovered["experiment_id"], "test")
+        self.assertEqual(recovered["parameters"], {"scenario": "delivery"})
+        self.assertEqual(recovered["report"], record["report"])
+        self.assertEqual(recovered["samples"], record["samples"])
+        self.assertEqual(robot.server.runs, (record,))
+
     def test_stop_twice_keeps_results_and_logs_one_cancellation(self):
         self.stop()
         self.stop()

@@ -58,11 +58,26 @@ export function startControls({
     element("layout-label").textContent =
       `${layout.width} × ${layout.height} m · ${layout.tables.length}개 테이블`;
   }
+  let manualReady = false, resetNeeded = false, resetPending = false;
   function resetManual() {
     release();
     showLayout();
     drawPlan(null, layout);
-    send("reset", layout);
+    manualReady = false;
+    resetNeeded = true;
+    updateButtons();
+    syncManualLayout();
+  }
+
+  function syncManualLayout() {
+    // 첫 자세가 오기 전에는 요청을 보류한다. 접수만으로는 가드가 적용됐다고 볼 수 없다.
+    if (!manual || !resetNeeded || !connected || busy || resetPending) return;
+    resetNeeded = false;
+    resetPending = true;
+    send("reset", layout).then((accepted) => {
+      resetPending = false;
+      if (!accepted) resetNeeded = true;
+    });
   }
   setupRestaurant(
     () => layout,
@@ -439,13 +454,15 @@ export function startControls({
     const movement = ["forward", "backward", "turn-left", "turn-right"].includes(command);
     pending = pending
       .then(async () => {
-        if (movement && command !== heldCommand) return;
+        if (movement && (command !== heldCommand || !manualReady)) return;
+        if (movement) values = layout;
         await request("commands/" + command, {
           method: "POST",
           headers: { "X-Lab": "motion", "Content-Type": "application/json" },
           body: values ? JSON.stringify(values) : undefined,
         });
         message("");
+        return true;
       })
       .catch((error) => {
         message(error.message);
@@ -483,7 +500,8 @@ export function startControls({
     element("defaults").disabled = busy || submitted;
     element("manual-tab").disabled = busy || submitted;
     for (const button of element("manual").querySelectorAll("button"))
-      button.disabled = busy || !connected;
+      button.disabled =
+        busy || !connected || (!manualReady && button.dataset.command && button.dataset.command !== "stop");
   }
   form.onsubmit = (event) => {
     event.preventDefault();
@@ -508,6 +526,7 @@ export function startControls({
   }
   function press(command) {
     if (!manual || !connected || busy || heldCommand === command) return;
+    if (command !== "stop" && !manualReady) return;
     if (heldCommand) release();
     if (command === "stop") {
       send("stop");
@@ -733,11 +752,22 @@ export function startControls({
       dirty = false;
     }
     busy = currentBusy;
-    connected = state.status !== "waiting";
+    connected = state.status !== "waiting" && state.pose_available !== false;
+    if (manual) {
+      // 제어기가 재시작되면 수동 모드여도 배치가 비어 있다. 단순 자세 수신 지연은
+      // 원점을 바꾸지 않도록, 이미 적용된 매장이 일치하면 다시 초기화하지 않는다.
+      if (state.status === "manual" && !state.manual_layout && !resetPending) resetNeeded = true;
+      syncManualLayout();
+      manualReady = connected && !resetNeeded && !resetPending && state.status === "manual" &&
+        JSON.stringify(state.manual_layout) === JSON.stringify(layout);
+      if (!manualReady) release();
+    }
     element("connection").textContent = connected ? "ROS 2 연결됨" : "자세 수신 대기";
     element("connection").classList.toggle("ready", connected);
     const key = [
       manual,
+      manualReady,
+      connected,
       state.experiment_id,
       state.status,
       state.results?.length ?? 0,
@@ -778,7 +808,9 @@ export function startControls({
     if (!manual && state.iteration !== lastState?.iteration) displayRandomPlan(state);
     drawTrajectory(state.samples || [], state.crossing, state.report?.stopping);
     if (manual) {
-      if (state.guard)
+      if (!manualReady && state.status === "manual")
+        element("status").textContent = resetPending || resetNeeded ? "매장 적용 중" : "위치 초기화 필요";
+      else if (state.guard)
         element("status").textContent = state.guard === "wall" ? "벽 앞 정지" : "테이블 앞 정지";
       else if (state.samples?.at(-1)?.commanded_forward_speed) element("status").textContent = "주행 중";
       return;
@@ -813,6 +845,7 @@ export function startControls({
       lastState = state;
     } catch (error) {
       connected = false;
+      manualReady = false;
       submitted = false;
       clearResults();
       lastDisplay = null;
