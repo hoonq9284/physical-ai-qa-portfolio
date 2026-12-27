@@ -47,6 +47,11 @@ def parameters_for(request):
         parameters["layout"] = check_layout(request.get("layout", DEFINITIONS["layout"]))
     if parameters.get("random_table") and not parameters["layout"]["tables"]:
         raise ValueError("랜덤 주행에는 테이블이 1개 이상 필요합니다.")
+    if scenario == "delivery" and not parameters.get("random_table") and "table_number" in request:
+        number = request["table_number"]
+        if type(number) is not int or not 1 <= number <= len(parameters["layout"]["tables"]):
+            raise ValueError("선택한 테이블 번호가 배치에 없습니다.")
+        parameters["table_number"] = number
     unknown = set(request).difference(applicable, parameters)
     if unknown:
         raise ValueError(f"{scenario}에서 사용할 수 없는 항목: {', '.join(sorted(unknown))}")

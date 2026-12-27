@@ -423,7 +423,9 @@ export function displayActual(report, samples) {
     ]);
     row.lastElementChild.dataset.result = speed.verdict;
     speedLabels.push(
-      `${label} ${number(speed.expected)} → ${number(speed.measured_mean)} ${speed.unit}`,
+      speed.measured_mean == null
+        ? `${label} 최대 ${number(speed.measured_peak)} / ${number(speed.expected)} ${speed.unit}`
+        : `${label} ${number(speed.expected)} → ${number(speed.measured_mean)} ${speed.unit}`,
     );
   }
   const speedResults = speeds.map(([, speed]) => speed.verdict);

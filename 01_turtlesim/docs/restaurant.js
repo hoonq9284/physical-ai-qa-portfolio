@@ -61,9 +61,10 @@ export function servicePoint(layout, position) {
     horizontal = -table.x;
     vertical = -table.y;
   }
+  const tableNumber = layout.tables.indexOf(table) + 1;
   return Math.abs(horizontal) >= Math.abs(vertical)
-    ? { x: snap(table.x + Math.sign(horizontal) * 0.9), y: table.y }
-    : { x: table.x, y: snap(table.y + Math.sign(vertical) * 0.9) };
+    ? { x: snap(table.x + Math.sign(horizontal) * 0.9), y: table.y, tableNumber }
+    : { x: table.x, y: snap(table.y + Math.sign(vertical) * 0.9), tableNumber };
 }
 
 function layoutProblem({ width, height, tables }) {

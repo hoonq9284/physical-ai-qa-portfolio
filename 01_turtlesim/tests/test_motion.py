@@ -132,6 +132,20 @@ class MotionTests(unittest.TestCase):
                 main()
             self.assertEqual(error.exception.code, 3)
 
+    def test_save_protects_example_on_failure_or_missing_data(self):
+        failed = read_recording("automation/fixtures/turn-deviation.json")
+        for recording, expected in [(failed, 1), (reference_run(), 2)]:
+            recording["report"] = evaluate_run(recording)
+            with (
+                patch.object(sys, "argv", ["check.py", "--live", "--save"]),
+                patch("check.capture_runs", return_value=[recording]),
+                patch("check.RECORDING_PATH") as destination,
+                redirect_stdout(StringIO()),
+                redirect_stderr(StringIO()),
+            ):
+                self.assertEqual(main(), expected)
+                destination.write_text.assert_not_called()
+
     def test_save_requests_utf8_without_replacing_the_fixture(self):
         recording = read_recording("automation/fixtures/run.json")
         with (
@@ -358,6 +372,32 @@ class RouteAndStopTests(unittest.TestCase):
             for index in range(3)
         ]
         self.assertEqual(evaluate_speeds(parameters, samples)["angular_speed"]["verdict"], "FAIL")
+
+    def test_delivery_ramp_uses_limits_without_claiming_constant_speed(self):
+        parameters = parameters_for({"scenario": "delivery", "linear_speed": 1, "angular_speed": 90})
+        samples = [
+            dict(
+                sample(index * 0.02),
+                commanded_forward_speed=speed,
+                measured_linear_speed=speed,
+                commanded_radians_per_second=speed,
+                measured_angular_speed=speed,
+            )
+            for index, speed in enumerate((0.4, 0.3, 0.2, 0.1, 0))
+        ]
+        for axis in evaluate_speeds(parameters, samples).values():
+            self.assertEqual(axis["verdict"], "PASS")
+            self.assertEqual(axis["stable_samples"], 0)
+            self.assertIsNone(axis["measured_mean"])
+        for field, value, expected in [
+            ("measured_linear_speed", None, "INCOMPLETE"),
+            ("pose_age_seconds", 0.1, "INCOMPLETE"),
+            ("measured_linear_speed", 1.03, "FAIL"),
+            ("commanded_forward_speed", 1.03, "FAIL"),
+        ]:
+            changed = deepcopy(samples)
+            changed[1][field] = value
+            self.assertEqual(evaluate_speeds(parameters, changed)["linear_speed"]["verdict"], expected)
 
     def test_speed_needs_stable_feedback(self):
         parameters = parameters_for({"scenario": "forward"})

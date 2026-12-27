@@ -128,9 +128,12 @@ def print_results(reports):
             print("  매장 주행", safety["verdict"], safety["collision"] or safety["guard"] or "")
         for field, speed in report["speeds"].items():
             label = "선속도" if field == "linear_speed" else "각속도"
-            measured = "미확인" if speed["measured_mean"] is None else f"{speed['measured_mean']:.3f}"
+            average = speed["measured_mean"]
+            value = average if average is not None else speed["measured_peak"]
+            metric = "실측 평균" if average is not None else "실측 최대"
+            measured = "미확인" if value is None else f"{value:.3f}"
             print(
-                f"  {label} {speed['verdict']}  설정 {speed['expected']} · 명령 최대 {speed['commanded_peak']:.3f} · 실측 평균 {measured} {speed['unit']}"
+                f"  {label} {speed['verdict']}  설정 {speed['expected']} · 명령 최대 {speed['commanded_peak']:.3f} · {metric} {measured} {speed['unit']}"
             )
         if "stopping" in report:
             result = report["stopping"]
@@ -224,10 +227,12 @@ def main():
         if options.output:
             with options.output.open("x", encoding="utf-8") as output:
                 json.dump({"runs": runs}, output, ensure_ascii=False, indent=2)
-        elif options.save:
+        elif options.save and all(verdict(report) == "PASS" for report in reports):
             RECORDING_PATH.write_text(
                 json.dumps(runs[0], ensure_ascii=False, indent=2) + "\n", encoding="utf-8"
             )
+        elif options.save:
+            print("통과한 주행만 기본 예시로 저장합니다. 기존 파일을 유지했습니다.", file=sys.stderr)
         return print_results(reports)
     except HTTPError as error:
         parser.error(f"웹 요청 오류 {error.code}. 시뮬레이터와 진행 중인 실험을 확인하세요.")

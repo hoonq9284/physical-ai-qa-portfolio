@@ -41,6 +41,7 @@ class ControllerTests(unittest.TestCase):
         robot.plan = {}
         robot.drive_log = Mock(iteration=2, raw_log="test")
         robot.start_pose = robot.latest_pose = object()
+        robot.started_at = "2026-12-27T00:00:00+00:00"
         robot.start_seconds = 10
         robot.last_received_seconds = 11
         robot.reset_deadline = 12
@@ -56,6 +57,29 @@ class ControllerTests(unittest.TestCase):
 
     def stop(self):
         self.robot.handle_command(("stop", 11, None, None, []), 11)
+
+    def test_manual_reconnect_keeps_store_origin_and_wall_guard(self):
+        robot = self.robot
+        robot.parameters = robot.experiment_id = robot.drive_log = None
+        robot.layout = {"width": 10, "height": 8, "tables": []}
+        robot.status = "manual"
+        robot.start_pose = SimpleNamespace(x=5.5, y=5.5)
+        robot.latest_pose = SimpleNamespace(
+            x=7.76, y=5.5, theta=0, linear_velocity=0, angular_velocity=0
+        )
+        self.tick(12)
+        self.assertEqual(robot.status, "waiting")
+        robot.handle_command(("forward", 12, None, None, []), 12)
+        self.assertEqual(robot.forward_speed, 0)
+        robot.last_received_seconds = 12.1
+        self.tick(12.1)
+        self.assertEqual(robot.status, "manual")
+        self.assertAlmostEqual(robot.position()[0], 2.26)
+        self.assertAlmostEqual(robot.samples[-1]["horizontal_position"], 2.26)
+        robot.latest_pose.x = 10.25
+        robot.handle_command(("forward", 12.11, None, None, []), 12.11)
+        self.assertEqual(robot.guard, "wall")
+        self.assertEqual(robot.forward_speed, 0)
 
     def test_stop_twice_keeps_results_and_logs_one_cancellation(self):
         self.stop()

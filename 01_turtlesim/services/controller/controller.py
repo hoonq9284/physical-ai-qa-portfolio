@@ -173,6 +173,10 @@ class MotionController(Node):
             self.publish_velocity("stop")
             return
 
+        if self.status == "waiting":
+            # 연결이 끊긴 동안 대기열에 남은 이동 명령은 복구 후에 실행하지 않는다.
+            return
+
         # 정지 요청은 초기화 중에도 남은 반복을 취소한다. 끝난 회차만 통계에 남긴다.
         if self.status in ("resetting", "automatic") and command == "stop":
             elapsed = now - self.start_seconds if self.start_pose else 0.0
@@ -253,7 +257,7 @@ class MotionController(Node):
                     }
                 elif not self.interruption:
                     self.parameters = self.experiment_id = self.drive_log = None
-                self.start_pose = None
+                # 통신 단절은 매장 초기화가 아니다. 벽과 테이블의 기준 원점은 유지한다.
                 self.status = "waiting"
                 self.publish_state(**(self.interruption or {}))
             return
@@ -264,6 +268,10 @@ class MotionController(Node):
             return
         if self.status == "stopped":
             return
+        if self.status == "waiting" and self.start_pose is not None:
+            # 정지 상태로 복귀하고, 정지 전후의 좌표가 같아도 화면에 연결 복구를 알린다.
+            self.status = "manual"
+            self.next_snapshot_seconds = 0
         if self.start_pose is None:
             self.start_recording(now)
 

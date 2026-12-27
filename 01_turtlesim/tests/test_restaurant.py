@@ -67,6 +67,19 @@ class RestaurantTests(unittest.TestCase):
         with self.assertRaises(ValueError):
             plan_for(parameters_for({"scenario": "forward", "layout": layout}))
 
+    def test_clicked_table_selects_heading_in_shared_aisle(self):
+        layout = dict(layout_with((-1.8, 2), (0, 2), (1.8, 2)), width=6.2)
+        request = {"scenario": "delivery", "layout": layout, "target_x": -0.9, "target_y": 2}
+        for number, heading in [(1, 180), (2, 0)]:
+            plan = plan_for(parameters_for(dict(request, table_number=number)))
+            self.assertEqual(plan["table_number"], number)
+            self.assertEqual(plan["heading"], heading)
+        for number in [0, False, 1.5, 3, 4]:
+            with self.subTest(number=number), self.assertRaises(ValueError):
+                plan_for(parameters_for(dict(request, table_number=number)))
+        with self.assertRaises(ValueError):
+            parameters_for({"scenario": "delivery", "random_table": True, "table_number": 1})
+
     def test_table_service_faces_customer(self):
         for x, y, heading in [(1.1, 0, 0), (2.9, 0, 180), (2, 0.9, -90), (2, -0.9, 90)]:
             plan = plan_for(

@@ -45,7 +45,7 @@ export function startControls({
 
   function defaultDestination() {
     const point = layout.tables.length ? servicePoint(layout, layout.tables[0]) : { x: 1, y: 0 };
-    return { target_x: point.x, target_y: point.y };
+    return { target_x: point.x, target_y: point.y, table_number: point.tableNumber };
   }
   let previewNumber = 0,
     planReady = false;
@@ -102,14 +102,19 @@ export function startControls({
     scenario.value === "delivery" && randomTable.getAttribute("aria-checked") === "true";
   const coordinateNames = ["target_x", "target_y"];
   // 자동 선택 시에는 직접 입력한 좌표를 요청에서 제외한다. 모드를 끄면 편집하던 값을 복원한다.
-  let manualDestination;
+  // 같은 정차 좌표라도 선택한 테이블에 따라 마지막 회전 방향은 다르다.
+  let manualDestination, selectedTableNumber;
   randomTable.onclick = () => {
     const values = parameters();
     if (randomEnabled()) {
       delete values.random_table;
       Object.assign(values, manualDestination);
     } else {
-      manualDestination = { target_x: values.target_x, target_y: values.target_y };
+      manualDestination = {
+        target_x: values.target_x,
+        target_y: values.target_y,
+        table_number: selectedTableNumber,
+      };
       values.random_table = true;
     }
     createFields(values);
@@ -197,6 +202,7 @@ export function startControls({
             : hints[scenario.value] + " · 최소 0.5 m";
       return;
     }
+    selectedTableNumber = selected.tableNumber;
     for (const [name, value] of Object.entries(selected.values)) form.elements[name].value = value;
     edit();
   };
@@ -209,6 +215,7 @@ export function startControls({
       values[input.name] = input.valueAsNumber;
     }
     if (randomEnabled()) values.random_table = true;
+    else if (scenario.value === "delivery" && selectedTableNumber) values.table_number = selectedTableNumber;
     if (!obstacle.hidden) values.obstacle = obstacle.getAttribute("aria-checked") === "true";
     return values;
   }
@@ -219,6 +226,7 @@ export function startControls({
   function createFields(values = {}) {
     scenario.value = values.scenario || scenario.value;
     if (values.layout) layout = values.layout;
+    selectedTableNumber = values.table_number;
     const container = element("fields");
     container.replaceChildren(scenario.parentElement);
     randomTable.hidden = scenario.value !== "delivery";
@@ -413,6 +421,8 @@ export function startControls({
     edit();
   };
   element("fields").oninput = (event) => {
+    // 사용자가 좌표를 다시 입력하면 이전 클릭으로 선택한 테이블과의 연결을 해제한다.
+    if (coordinateNames.includes(event.target.name)) selectedTableNumber = undefined;
     if (event.target !== scenario) edit();
   };
   element("defaults").onclick = () => {
@@ -676,7 +686,8 @@ export function startControls({
       " 오차는 마지막 검사 지점 기준이며 속도는 정속 구간 평균입니다.";
     if (canInspect) {
       for (const row of iterationRows.rows) row.querySelector("button").disabled = false;
-      element("download").hidden = false;
+      // 중단된 회차는 화면에서 살펴볼 수 있지만 전체 실험 기록으로 내보내지는 않는다.
+      element("download").hidden = state.status !== "completed";
       if (state.status === "completed") {
         iteration.selectedIndex = count - 1;
         iterationRows.rows[count - 1].classList.add("selected");
@@ -729,7 +740,7 @@ export function startControls({
       manual,
       state.experiment_id,
       state.status,
-      state.results.length,
+      state.results?.length ?? 0,
       state.guard,
       state.raw_log?.length,
       state.started_at,

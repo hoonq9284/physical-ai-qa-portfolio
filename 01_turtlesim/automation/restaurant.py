@@ -137,8 +137,13 @@ def plan_for(parameters):
         previous = path[-2]
         heading = math.degrees(math.atan2(target[1] - previous[1], target[0] - previous[0]))
         # 테이블의 네 서비스 지점에서는 손님 쪽으로 정렬한다.
+        # 폭 0.8 m 통로의 양쪽 테이블은 같은 정차 좌표를 공유한다.
+        # 직접 클릭한 번호가 있으면 그 테이블만 바라본다. 좌표만 입력하면 기존 순서로 찾는다.
+        selected = parameters.get("table_number")
         table_number = None
         for number, table in enumerate(layout["tables"], 1):
+            if selected is not None and number != selected:
+                continue
             horizontal, vertical = table["x"] - target[0], table["y"] - target[1]
             if (
                 min(abs(horizontal), abs(vertical)) < 1e-7
@@ -147,6 +152,8 @@ def plan_for(parameters):
                 heading = math.degrees(math.atan2(vertical, horizontal))
                 table_number = number
                 break
+        if selected is not None and table_number is None:
+            raise ValueError("목표 좌표가 선택한 테이블의 정차 지점과 다릅니다.")
         return {"path": path, "length": length, "heading": heading, "table_number": table_number}
     if layout:
         path = [(0, 0)]

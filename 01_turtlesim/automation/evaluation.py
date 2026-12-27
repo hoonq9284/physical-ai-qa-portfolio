@@ -235,7 +235,10 @@ def evaluate_speeds(parameters, samples):
             failed = True
         if any(abs(value - target) > tolerance + 1e-9 for value in stable):
             failed = True
-        outcome = "FAIL" if failed else "INCOMPLETE" if missing or not stable else "PASS"
+        # 짧은 서빙은 정속에 이르기 전에 감속한다. 이때는 명령·실측 상한만 판정한다.
+        # 피드백 누락이나 오래된 수신값, 정속을 요구하는 동작 시험은 여전히 보류한다.
+        incomplete = missing or not measured or (not delivery and not stable)
+        outcome = "FAIL" if failed else "INCOMPLETE" if incomplete else "PASS"
         comparisons[setting] = {
             "unit": unit,
             "expected": target,
