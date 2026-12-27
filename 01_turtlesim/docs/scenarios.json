@@ -1,0 +1,26 @@
+{
+  "layout":{"width":10,"height":8,"tables":[{"x":-2,"y":2.3},{"x":0,"y":2.3},{"x":2,"y":2.3},{"x":-2,"y":-2.3},{"x":0,"y":-2.3},{"x":2,"y":-2.3}]},
+  "scenarios": {
+    "delivery": {"name":"서빙 주행","fields":["target_x","target_y","linear_speed","angular_speed"],"limits":{"target_y":{"min":-4.68,"max":4.68,"default":3}},"supports_obstacle":true},
+    "route":    {"limits":{"distance":{"min":-4}}, "name": "복합 주행", "fields": ["distance", "target_y", "linear_speed", "angular_speed"], "supports_obstacle": true},
+    "forward":  {"name": "전진", "fields": ["distance", "linear_speed"], "supports_obstacle": true},
+    "backward": {"name": "후진", "fields": ["distance", "linear_speed"], "supports_obstacle": true},
+    "arc":      {"name": "곡선 주행", "fields": ["linear_speed", "angular_speed", "arc_angle"], "supports_obstacle":true, "limits":{"angular_speed":{"min":0.1}}},
+    "left":     {"name": "좌회전", "fields": ["angle", "angular_speed"]},
+    "right":    {"name": "우회전", "fields": ["angle", "angular_speed"]},
+    "stop":     {"name": "정지 유지", "fields": []}
+  },
+  "fields": {
+    "stop_signal_delay_milliseconds":{"name":"정지 신호 지연","unit":"ms","min":0,"max":4000,"default":0},
+    "target_x": {"name":"목표 X","unit":"m","min":-4.68,"max":4.68,"default":4},
+    "distance":      {"name": "이동 거리", "unit": "m", "min": 0.5, "max": 4, "default": 3},
+    "target_y":      {"name": "목표 Y", "unit": "m", "min": -4, "max": 4, "default": 2},
+    "linear_speed":  {"name": "선속도", "unit": "m/s", "min": 0.5, "max": 2, "default": 1},
+    "arc_angle":     {"name": "회전 각도", "unit": "°", "min": -180, "max": 180, "default": 90},
+    "angle":         {"name": "회전 각도", "unit": "°", "min": 15, "max": 180, "default": 90},
+    "angular_speed": {"name": "각속도", "unit": "°/s", "min": 30, "max": 120, "default": 90},
+    "repetitions":   {"name": "테스트 반복 횟수", "unit": "회", "min": 1, "max": 100, "default": 1}
+  },
+  "speed_tolerance": 0.02,
+  "stopping": {"half_width": 0.45, "stop_distance":1.5, "reaction_margin":0.14, "collision_distance":0.30, "response_seconds": 0.20, "hold_seconds": 0.5}
+}

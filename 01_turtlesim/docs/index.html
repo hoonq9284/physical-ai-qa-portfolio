@@ -1,0 +1,383 @@
+<!doctype html>
+<html lang="ko">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>자동 주행 검증 · 서빙 로봇</title>
+    <link rel="stylesheet" href="style.css" />
+  </head>
+  <body>
+    <header>
+      <div class="wrap top">
+        <div class="brand">
+          <svg viewBox="0 0 36 36" width="32" height="32" aria-hidden="true">
+            <rect width="36" height="36" rx="10" fill="#57dfc1" />
+            <path
+              d="M8 25H19V10H28M23 5l5 5-5 5"
+              fill="none"
+              stroke="#102a3b"
+              stroke-width="3"
+              stroke-linejoin="round"
+            />
+            <circle cx="8" cy="25" r="3" fill="#102a3b" /></svg
+          >가상 서빙 로봇 시뮬레이션 플랫폼
+        </div>
+        <nav aria-label="실행 모드">
+          <a id="lab" href="./">자동 주행 검증</a
+          ><button id="manual-tab" type="button">수동 주행 검증</button>
+        </nav>
+        <span class="environment">ROS 2 Jazzy · Turtlesim</span>
+        <span id="connection" role="status">연결 확인 중</span>
+      </div>
+    </header>
+    <main class="wrap">
+      <div class="workspace">
+        <section class="settings">
+          <div id="setup">
+            <div class="heading">
+              <h2>실행 조건</h2>
+              <button id="defaults" class="link">기본값 복원</button>
+            </div>
+            <form id="parameters">
+              <div id="fields">
+                <label>테스트 시나리오<select name="scenario" id="scenario"></select></label>
+                <button id="random-table" type="button" role="switch" aria-checked="false" aria-label="랜덤 주행"
+                  title="매 회차마다 접근 가능한 테이블을 자동으로 선택합니다." hidden>
+                  <strong>랜덤 주행</strong><small>테이블 자동 선택</small><span>꺼짐</span>
+                </button>
+              </div>
+              <div class="obstacle-options">
+                <button id="obstacle" type="button" role="switch" aria-checked="false" hidden>
+                  <strong>장애물</strong><small>무작위 보행자 횡단</small><span>없음</span>
+                </button>
+                <label id="delay-option" title="보행자 진입부터 제어기가 정지 신호를 받기까지의 지연 시간 (0~4000 ms)" hidden
+                  ><span><span class="delay-prefix">정지 </span>신호 지연</span><input
+                    id="stop-signal-delay"
+                    type="number"
+                    name="stop_signal_delay_milliseconds"
+                    step="any"
+                    aria-label="정지 신호 지연"
+                  />ms</label
+                >
+              </div>
+              <div class="plan" id="description-plan"></div>
+              <div class="actions">
+                <button id="start" class="primary" disabled>실험 실행</button
+                ><button id="stop" type="button" disabled>정지</button>
+              </div>
+            </form>
+          </div>
+          <div id="manual" hidden>
+            <div class="heading">
+              <h2>수동 주행 검증</h2>
+              <button id="reset" class="link">위치 초기화</button>
+            </div>
+            <p>방향키를 누르고 있는 동안 움직입니다. 키를 놓거나 스페이스 키를 누르면 정지합니다.</p>
+            <div class="pad">
+              <button data-command="forward" aria-label="전진">↑</button>
+              <button data-command="turn-left" aria-label="좌회전">↶</button>
+              <button data-command="stop" aria-label="정지">■</button>
+              <button data-command="turn-right" aria-label="우회전">↷</button>
+              <button data-command="backward" aria-label="후진">↓</button>
+            </div>
+            <div class="plan">전진 · 후진 &nbsp; 1 m/s<br />제자리 회전 &nbsp; 90°/초</div>
+          </div>
+          <p role="alert" id="message"></p>
+        </section>
+
+        <section class="plot">
+          <div class="heading">
+            <div class="line">
+              <button type="button" id="edit-layout" aria-haspopup="dialog" aria-label="매장 설정">
+                <svg
+                  width="16"
+                  height="16"
+                  viewBox="0 0 16 16"
+                  fill="none"
+                  stroke="currentColor"
+                  stroke-width="1.5"
+                  aria-hidden="true"
+                >
+                  <path d="M1 4h14M1 12h14" />
+                  <circle cx="5" cy="4" r="2" fill="white" />
+                  <circle cx="11" cy="12" r="2" fill="white" />
+                </svg>
+                매장 설정</button
+              ><span id="layout-label"></span> <span id="status" role="status">준비 중</span
+              ><span id="counter"></span>
+            </div>
+            <div class="legend">
+              <small id="map-help">1칸 = 1 m</small><span id="goal-key">목표 경로</span
+              ><span>수신 위치</span>
+            </div>
+          </div>
+          <svg
+            id="map"
+            aria-describedby="map-help distance-description"
+            viewBox="0 0 720 344"
+            role="img"
+            aria-label="출발점을 기준으로 그린 목표 경로와 수신 위치"
+          >
+            <desc id="distance-description"></desc>
+            <defs>
+              <marker id="arrow" markerWidth="6" markerHeight="6" refX="5" refY="3" orient="auto">
+                <path fill="#db751b" d="M0 0L6 3 0 6Z" />
+              </marker>
+            </defs>
+            <g id="grid"></g>
+            <g id="tables"></g>
+            <g id="target"></g>
+            <g id="pointer"></g>
+            <g id="crossing"></g>
+            <path
+              id="trail"
+              stroke="#008a80"
+              stroke-width="3.8"
+              stroke-linejoin="round"
+              stroke-linecap="round"
+              fill="none"
+            />
+            <g id="distance-guide" pointer-events="none"></g>
+            <!-- 외곽선은 가독성을 위한 아이콘이다. 흰 점은 로봇 중심, 화살표는 진행 방향이다. -->
+            <g id="robot" visibility="hidden" pointer-events="none">
+              <circle r="19" fill="#114457" stroke="white" stroke-width="2" />
+              <circle r="15" fill="#00897c" />
+              <path d="M-6 -16H6M-6 16H6" stroke="#082e3c" stroke-width="4" stroke-linecap="round" />
+              <path
+                d="M-4 -8L9 0L-4 8"
+                stroke="white"
+                stroke-width="3.4"
+                stroke-linecap="round"
+                stroke-linejoin="round"
+                fill="none"
+              />
+              <circle r="2.6" fill="white" />
+            </g>
+            <g id="pedestrian" visibility="hidden">
+              <circle r="14" fill="#dc5039" stroke="white" stroke-width="2" />
+              <circle cy="-5" r="2.7" fill="white" />
+              <path
+                d="M-6 1L0 -1L6 2M0 -1V4L-4 9M0 4L4 9"
+                stroke="white"
+                stroke-width="2.2"
+                fill="none"
+                stroke-linecap="round"
+              />
+            </g>
+          </svg>
+          <div class="metrics">
+            <div>위치 X<strong id="horizontal-position">—</strong></div>
+            <div>위치 Y<strong id="vertical-position">—</strong></div>
+            <div>방향 θ<strong id="heading">—</strong></div>
+            <div>실측 선속도<strong id="forward-speed">—</strong></div>
+            <div>실측 각속도<strong id="turning-rate">—</strong></div>
+            <div>경과 시간<strong id="stamp">—</strong></div>
+          </div>
+        </section>
+      </div>
+      <div class="comparison" id="report">
+        <section class="expectations">
+          <div class="heading">
+            <h2>기대 요구사항</h2>
+            <span id="duration"></span>
+          </div>
+          <table aria-label="목표 시점과 자세">
+            <thead>
+              <tr>
+                <th>단계</th>
+                <th id="expected-time">주행 (초)</th>
+                <th>(X, Y) m</th>
+                <th>방향 (°)</th>
+              </tr>
+            </thead>
+            <tbody id="expected-points"></tbody>
+          </table>
+          <div class="criteria" id="criteria">
+            위치 오차 ≤ 0.15 m　방향 오차 ≤ 3°　표본 시간차 ≤ 80 ms
+          </div>
+        </section>
+        <section class="actual" aria-live="polite">
+          <div class="heading">
+            <h2>실제 주행결과</h2>
+            <div class="line">
+              <button type="button" id="show-list" class="link" hidden>← 목록</button>
+              <button type="button" id="expand-results" class="link" aria-haspopup="dialog" hidden>
+                전체 보기 ↗
+              </button>
+              <select id="iteration" aria-label="검증 회차" hidden></select>
+              <button id="download" class="link" hidden>결과 저장 ↓</button>
+            </div>
+          </div>
+          <div id="empty">주행이 끝난 회차부터 결과가 표시됩니다.</div>
+          <div id="iteration-list" class="result-scroll" hidden>
+            <table id="iteration-table" aria-label="회차별 주행 결과">
+              <thead>
+                <tr>
+                  <th>회차</th>
+                  <th class="destination">테이블</th>
+                  <th>경과 (초)</th>
+                  <th class="position">위치 오차 (m)</th>
+                  <th class="position">방향 오차 (°)</th>
+                  <th class="obstacle">정지 간격 (m)</th>
+                  <th class="obstacle">반응 (ms)</th>
+                  <th class="extended">선속도 (m/s)</th>
+                  <th class="extended">각속도 (°/s)</th>
+                  <th>상태</th>
+                  <th>판정</th>
+                </tr>
+              </thead>
+              <tbody id="iteration-rows"></tbody>
+            </table>
+          </div>
+          <table id="measurements" aria-label="수신한 자세와 오차" hidden>
+            <thead>
+              <tr>
+                <th>단계</th>
+                <th title="보행자 대기 시간 포함">경과 (초)</th>
+                <th>(X, Y) m</th>
+                <th>방향 (°)</th>
+                <th>오차 (m)</th>
+                <th>오차 (°)</th>
+                <th>판정</th>
+              </tr>
+            </thead>
+            <tbody id="points"></tbody>
+          </table>
+          <button type="button" id="speed-metrics" class="link" aria-haspopup="dialog" hidden></button>
+          <div id="stop-metrics" hidden></div>
+          <div class="heading totals" id="totals" hidden>
+            <div id="summary"></div>
+            <button id="statistics" class="link">오차 통계 ↗</button>
+          </div>
+        </section>
+        <section class="log-panel" id="log-panel">
+          <div
+            id="resize-log"
+            role="separator"
+            tabindex="0"
+            aria-label="주행 로그 크기 조절"
+            aria-controls="log-panel"
+            aria-orientation="vertical"
+            aria-valuenow="25"
+            title="드래그 또는 방향키로 크기 조절 · 더블클릭 또는 Enter로 기본 크기 복원"
+          >
+            <span aria-hidden="true"></span>
+          </div>
+          <div class="heading">
+            <h2>주행 로그</h2>
+            <button
+              type="button"
+              class="format-log"
+              role="switch"
+              aria-checked="false"
+              aria-controls="drive-log"
+            >
+              JSON 정렬
+            </button>
+            <button type="button" class="link" id="expand-log" hidden>
+              <span id="log-run"></span> 전체 보기 ↗
+            </button>
+          </div>
+          <div class="log-frame">
+            <pre id="drive-log" aria-label="제어 노드 주행 로그" tabindex="0"></pre>
+          </div>
+        </section>
+      </div>
+      <dialog id="all-results" aria-labelledby="all-results-title">
+        <div class="heading">
+          <h2 id="all-results-title">회차별 주행 결과</h2>
+          <form method="dialog"><button class="link">닫기</button></form>
+        </div>
+        <p id="results-note"></p>
+        <div class="result-scroll" id="expanded-list"></div>
+        <div id="expanded-summary"></div>
+      </dialog>
+      <dialog id="restaurant" aria-labelledby="restaurant-title">
+        <form id="editor">
+          <div class="heading">
+            <h2 id="restaurant-title">매장 설정</h2>
+            <button type="button" class="link" id="arrange">균등 배치</button>
+          </div>
+          <div class="dimensions">
+            <label
+              >가로 (m)<input type="number" name="width" min="4" max="10" step="0.1" required
+            /></label>
+            <label
+              >세로 (m)<input type="number" name="height" min="4" max="10" step="0.1" required
+            /></label>
+            <label>테이블 수<input type="number" name="count" min="0" max="12" required /></label>
+          </div>
+          <svg id="floor" role="img" aria-label="테이블 위치 편집" viewBox="0 0 520 360"></svg>
+          <div id="editor-hint">테이블을 드래그하거나 선택한 뒤 방향키로 이동하세요.</div>
+          <small>매장 각 변 4~10 m · 테이블 1 × 1 m · 통로 폭 0.8 m 이상</small>
+          <div class="actions">
+            <button type="button" id="cancel-layout">취소</button
+            ><button class="primary">배치 적용</button>
+          </div>
+        </form>
+      </dialog>
+      <dialog id="log-detail" aria-labelledby="log-title">
+        <div class="heading">
+          <h2 id="log-title">주행 로그</h2>
+          <button
+            type="button"
+            class="format-log"
+            role="switch"
+            aria-checked="false"
+            aria-controls="full-log"
+          >
+            JSON 정렬
+          </button>
+          <form method="dialog"><button class="link">닫기</button></form>
+        </div>
+        <pre id="full-log" tabindex="0"></pre>
+      </dialog>
+      <dialog id="speed-detail" aria-labelledby="speed-title">
+        <div class="heading">
+          <h2 id="speed-title">속도 검증</h2>
+          <form method="dialog"><button class="link">닫기</button></form>
+        </div>
+        <p id="speed-rule"></p>
+        <table>
+          <thead>
+            <tr>
+              <th>항목</th>
+              <th>설정</th>
+              <th>최대 명령</th>
+              <th>실측 평균</th>
+              <th>실측 최대</th>
+              <th>최대 오차</th>
+              <th>표본 수</th>
+              <th>판정</th>
+            </tr>
+          </thead>
+          <tbody id="speed-body"></tbody>
+        </table>
+        <p>
+          선속도는 m/s, 각속도는 °/s 단위입니다. 속도 크기를 비교하며, 회전 방향도 확인합니다. 서빙 감속
+          구간에서는 최고 속도 초과만 확인합니다. 정속 표본이 없으면 판정을 보류합니다.
+        </p>
+      </dialog>
+      <dialog id="distribution" aria-labelledby="statistics-title">
+        <div class="heading">
+          <h2 id="statistics-title">회차별 최대 오차 통계</h2>
+          <form method="dialog"><button class="link">닫기</button></form>
+        </div>
+        <p>판정이 보류된 회차는 통계에서 제외합니다.</p>
+        <table>
+          <thead>
+            <tr>
+              <th>항목</th>
+              <th>평균</th>
+              <th>최대</th>
+              <th>표준편차</th>
+              <th>95백분위</th>
+            </tr>
+          </thead>
+          <tbody id="statistics-body"></tbody>
+        </table>
+      </dialog>
+    </main>
+    <script type="module" src="app.js"></script>
+  </body>
+</html>

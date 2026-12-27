@@ -1,0 +1,2657 @@
+{
+  "status": "completed",
+  "started_at": "2026-12-25T14:58:13.294027+00:00",
+  "samples": [
+    {
+      "elapsed_seconds": 0.0,
+      "horizontal_position": 0.0,
+      "vertical_position": 0.0,
+      "heading_degrees": 0.0,
+      "commanded_forward_speed": 1.0,
+      "commanded_radians_per_second": 0.0
+    },
+    {
+      "elapsed_seconds": 0.021218042000100468,
+      "horizontal_position": 0.015999794006347656,
+      "vertical_position": 0.0,
+      "heading_degrees": 0.0,
+      "commanded_forward_speed": 1.0,
+      "commanded_radians_per_second": 0.0
+    },
+    {
+      "elapsed_seconds": 0.04003970799999479,
+      "horizontal_position": 0.04799985885620117,
+      "vertical_position": 0.0,
+      "heading_degrees": 0.0,
+      "commanded_forward_speed": 1.0,
+      "commanded_radians_per_second": 0.0
+    },
+    {
+      "elapsed_seconds": 0.060049041999945985,
+      "horizontal_position": 0.06400012969970703,
+      "vertical_position": 0.0,
+      "heading_degrees": 0.0,
+      "commanded_forward_speed": 1.0,
+      "commanded_radians_per_second": 0.0
+    },
+    {
+      "elapsed_seconds": 0.07995533300004354,
+      "horizontal_position": 0.07999992370605469,
+      "vertical_position": 0.0,
+      "heading_degrees": 0.0,
+      "commanded_forward_speed": 1.0,
+      "commanded_radians_per_second": 0.0
+    },
+    {
+      "elapsed_seconds": 0.10059108299992658,
+      "horizontal_position": 0.09600019454956055,
+      "vertical_position": 0.0,
+      "heading_degrees": 0.0,
+      "commanded_forward_speed": 1.0,
+      "commanded_radians_per_second": 0.0
+    },
+    {
+      "elapsed_seconds": 0.12010429199995087,
+      "horizontal_position": 0.12799978256225586,
+      "vertical_position": 0.0,
+      "heading_degrees": 0.0,
+      "commanded_forward_speed": 1.0,
+      "commanded_radians_per_second": 0.0
+    },
+    {
+      "elapsed_seconds": 0.13995724999995218,
+      "horizontal_position": 0.14400005340576172,
+      "vertical_position": 0.0,
+      "heading_degrees": 0.0,
+      "commanded_forward_speed": 1.0,
+      "commanded_radians_per_second": 0.0
+    },
+    {
+      "elapsed_seconds": 0.15996241700008795,
+      "horizontal_position": 0.15999984741210938,
+      "vertical_position": 0.0,
+      "heading_degrees": 0.0,
+      "commanded_forward_speed": 1.0,
+      "commanded_radians_per_second": 0.0
+    },
+    {
+      "elapsed_seconds": 0.1799743330000183,
+      "horizontal_position": 0.17600011825561523,
+      "vertical_position": 0.0,
+      "heading_degrees": 0.0,
+      "commanded_forward_speed": 1.0,
+      "commanded_radians_per_second": 0.0
+    },
+    {
+      "elapsed_seconds": 0.20027812500006803,
+      "horizontal_position": 0.20800018310546875,
+      "vertical_position": 0.0,
+      "heading_degrees": 0.0,
+      "commanded_forward_speed": 1.0,
+      "commanded_radians_per_second": 0.0
+    },
+    {
+      "elapsed_seconds": 0.22000041699993744,
+      "horizontal_position": 0.2239999771118164,
+      "vertical_position": 0.0,
+      "heading_degrees": 0.0,
+      "commanded_forward_speed": 1.0,
+      "commanded_radians_per_second": 0.0
+    },
+    {
+      "elapsed_seconds": 0.24013925000008385,
+      "horizontal_position": 0.23999977111816406,
+      "vertical_position": 0.0,
+      "heading_degrees": 0.0,
+      "commanded_forward_speed": 1.0,
+      "commanded_radians_per_second": 0.0
+    },
+    {
+      "elapsed_seconds": 0.2601764579999326,
+      "horizontal_position": 0.2560000419616699,
+      "vertical_position": 0.0,
+      "heading_degrees": 0.0,
+      "commanded_forward_speed": 1.0,
+      "commanded_radians_per_second": 0.0
+    },
+    {
+      "elapsed_seconds": 0.2799982500000624,
+      "horizontal_position": 0.2719998359680176,
+      "vertical_position": 0.0,
+      "heading_degrees": 0.0,
+      "commanded_forward_speed": 1.0,
+      "commanded_radians_per_second": 0.0
+    },
+    {
+      "elapsed_seconds": 0.30029095800000505,
+      "horizontal_position": 0.3039999008178711,
+      "vertical_position": 0.0,
+      "heading_degrees": 0.0,
+      "commanded_forward_speed": 1.0,
+      "commanded_radians_per_second": 0.0
+    },
+    {
+      "elapsed_seconds": 0.32041462500001217,
+      "horizontal_position": 0.32000017166137695,
+      "vertical_position": 0.0,
+      "heading_degrees": 0.0,
+      "commanded_forward_speed": 1.0,
+      "commanded_radians_per_second": 0.0
+    },
+    {
+      "elapsed_seconds": 0.3401453330000095,
+      "horizontal_position": 0.3359999656677246,
+      "vertical_position": 0.0,
+      "heading_degrees": 0.0,
+      "commanded_forward_speed": 1.0,
+      "commanded_radians_per_second": 0.0
+    },
+    {
+      "elapsed_seconds": 0.35998466699993514,
+      "horizontal_position": 0.3680000305175781,
+      "vertical_position": 0.0,
+      "heading_degrees": 0.0,
+      "commanded_forward_speed": 1.0,
+      "commanded_radians_per_second": 0.0
+    },
+    {
+      "elapsed_seconds": 0.3799543330001143,
+      "horizontal_position": 0.3839998245239258,
+      "vertical_position": 0.0,
+      "heading_degrees": 0.0,
+      "commanded_forward_speed": 1.0,
+      "commanded_radians_per_second": 0.0
+    },
+    {
+      "elapsed_seconds": 0.4000895419999324,
+      "horizontal_position": 0.40000009536743164,
+      "vertical_position": 0.0,
+      "heading_degrees": 0.0,
+      "commanded_forward_speed": 1.0,
+      "commanded_radians_per_second": 0.0
+    },
+    {
+      "elapsed_seconds": 0.4199863750000077,
+      "horizontal_position": 0.4159998893737793,
+      "vertical_position": 0.0,
+      "heading_degrees": 0.0,
+      "commanded_forward_speed": 1.0,
+      "commanded_radians_per_second": 0.0
+    },
+    {
+      "elapsed_seconds": 0.44035195800006477,
+      "horizontal_position": 0.4479999542236328,
+      "vertical_position": 0.0,
+      "heading_degrees": 0.0,
+      "commanded_forward_speed": 1.0,
+      "commanded_radians_per_second": 0.0
+    },
+    {
+      "elapsed_seconds": 0.46082670800001324,
+      "horizontal_position": 0.46400022506713867,
+      "vertical_position": 0.0,
+      "heading_degrees": 0.0,
+      "commanded_forward_speed": 1.0,
+      "commanded_radians_per_second": 0.0
+    },
+    {
+      "elapsed_seconds": 0.47995079199995416,
+      "horizontal_position": 0.48000001907348633,
+      "vertical_position": 0.0,
+      "heading_degrees": 0.0,
+      "commanded_forward_speed": 1.0,
+      "commanded_radians_per_second": 0.0
+    },
+    {
+      "elapsed_seconds": 0.5007719170000655,
+      "horizontal_position": 0.495999813079834,
+      "vertical_position": 0.0,
+      "heading_degrees": 0.0,
+      "commanded_forward_speed": 1.0,
+      "commanded_radians_per_second": 0.0
+    },
+    {
+      "elapsed_seconds": 0.5199783749999369,
+      "horizontal_position": 0.5279998779296875,
+      "vertical_position": 0.0,
+      "heading_degrees": 0.0,
+      "commanded_forward_speed": 1.0,
+      "commanded_radians_per_second": 0.0
+    },
+    {
+      "elapsed_seconds": 0.5410982089999834,
+      "horizontal_position": 0.5440001487731934,
+      "vertical_position": 0.0,
+      "heading_degrees": 0.0,
+      "commanded_forward_speed": 1.0,
+      "commanded_radians_per_second": 0.0
+    },
+    {
+      "elapsed_seconds": 0.5602985840000656,
+      "horizontal_position": 0.559999942779541,
+      "vertical_position": 0.0,
+      "heading_degrees": 0.0,
+      "commanded_forward_speed": 1.0,
+      "commanded_radians_per_second": 0.0
+    },
+    {
+      "elapsed_seconds": 0.5801849169999969,
+      "horizontal_position": 0.5760002136230469,
+      "vertical_position": 0.0,
+      "heading_degrees": 0.0,
+      "commanded_forward_speed": 1.0,
+      "commanded_radians_per_second": 0.0
+    },
+    {
+      "elapsed_seconds": 0.600425709000092,
+      "horizontal_position": 0.6079998016357422,
+      "vertical_position": 0.0,
+      "heading_degrees": 0.0,
+      "commanded_forward_speed": 1.0,
+      "commanded_radians_per_second": 0.0
+    },
+    {
+      "elapsed_seconds": 0.6203299999999672,
+      "horizontal_position": 0.624000072479248,
+      "vertical_position": 0.0,
+      "heading_degrees": 0.0,
+      "commanded_forward_speed": 1.0,
+      "commanded_radians_per_second": 0.0
+    },
+    {
+      "elapsed_seconds": 0.640051916999937,
+      "horizontal_position": 0.6399998664855957,
+      "vertical_position": 0.0,
+      "heading_degrees": 0.0,
+      "commanded_forward_speed": 1.0,
+      "commanded_radians_per_second": 0.0
+    },
+    {
+      "elapsed_seconds": 0.6606600000000071,
+      "horizontal_position": 0.6560001373291016,
+      "vertical_position": 0.0,
+      "heading_degrees": 0.0,
+      "commanded_forward_speed": 1.0,
+      "commanded_radians_per_second": 0.0
+    },
+    {
+      "elapsed_seconds": 0.6803006249999726,
+      "horizontal_position": 0.6880002021789551,
+      "vertical_position": 0.0,
+      "heading_degrees": 0.0,
+      "commanded_forward_speed": 1.0,
+      "commanded_radians_per_second": 0.0
+    },
+    {
+      "elapsed_seconds": 0.7003406670000913,
+      "horizontal_position": 0.7039999961853027,
+      "vertical_position": 0.0,
+      "heading_degrees": 0.0,
+      "commanded_forward_speed": 1.0,
+      "commanded_radians_per_second": 0.0
+    },
+    {
+      "elapsed_seconds": 0.7218883339999138,
+      "horizontal_position": 0.7199997901916504,
+      "vertical_position": 0.0,
+      "heading_degrees": 0.0,
+      "commanded_forward_speed": 1.0,
+      "commanded_radians_per_second": 0.0
+    },
+    {
+      "elapsed_seconds": 0.7401754170000459,
+      "horizontal_position": 0.7360000610351562,
+      "vertical_position": 0.0,
+      "heading_degrees": 0.0,
+      "commanded_forward_speed": 1.0,
+      "commanded_radians_per_second": 0.0
+    },
+    {
+      "elapsed_seconds": 0.7599587499998961,
+      "horizontal_position": 0.7680001258850098,
+      "vertical_position": 0.0,
+      "heading_degrees": 0.0,
+      "commanded_forward_speed": 1.0,
+      "commanded_radians_per_second": 0.0
+    },
+    {
+      "elapsed_seconds": 0.7799626250000529,
+      "horizontal_position": 0.7839999198913574,
+      "vertical_position": 0.0,
+      "heading_degrees": 0.0,
+      "commanded_forward_speed": 1.0,
+      "commanded_radians_per_second": 0.0
+    },
+    {
+      "elapsed_seconds": 0.8020166250000784,
+      "horizontal_position": 0.8000001907348633,
+      "vertical_position": 0.0,
+      "heading_degrees": 0.0,
+      "commanded_forward_speed": 1.0,
+      "commanded_radians_per_second": 0.0
+    },
+    {
+      "elapsed_seconds": 0.8205147090000082,
+      "horizontal_position": 0.8159999847412109,
+      "vertical_position": 0.0,
+      "heading_degrees": 0.0,
+      "commanded_forward_speed": 1.0,
+      "commanded_radians_per_second": 0.0
+    },
+    {
+      "elapsed_seconds": 0.8399763750001057,
+      "horizontal_position": 0.8480000495910645,
+      "vertical_position": 0.0,
+      "heading_degrees": 0.0,
+      "commanded_forward_speed": 1.0,
+      "commanded_radians_per_second": 0.0
+    },
+    {
+      "elapsed_seconds": 0.8601628339999934,
+      "horizontal_position": 0.8639998435974121,
+      "vertical_position": 0.0,
+      "heading_degrees": 0.0,
+      "commanded_forward_speed": 1.0,
+      "commanded_radians_per_second": 0.0
+    },
+    {
+      "elapsed_seconds": 0.8802792500000578,
+      "horizontal_position": 0.880000114440918,
+      "vertical_position": 0.0,
+      "heading_degrees": 0.0,
+      "commanded_forward_speed": 1.0,
+      "commanded_radians_per_second": 0.0
+    },
+    {
+      "elapsed_seconds": 0.9005524589999823,
+      "horizontal_position": 0.8959999084472656,
+      "vertical_position": 0.0,
+      "heading_degrees": 0.0,
+      "commanded_forward_speed": 1.0,
+      "commanded_radians_per_second": 0.0
+    },
+    {
+      "elapsed_seconds": 0.9199744170000486,
+      "horizontal_position": 0.9279999732971191,
+      "vertical_position": 0.0,
+      "heading_degrees": 0.0,
+      "commanded_forward_speed": 1.0,
+      "commanded_radians_per_second": 0.0
+    },
+    {
+      "elapsed_seconds": 0.9402582919999531,
+      "horizontal_position": 0.9439997673034668,
+      "vertical_position": 0.0,
+      "heading_degrees": 0.0,
+      "commanded_forward_speed": 1.0,
+      "commanded_radians_per_second": 0.0
+    },
+    {
+      "elapsed_seconds": 0.9602379170000859,
+      "horizontal_position": 0.9600000381469727,
+      "vertical_position": 0.0,
+      "heading_degrees": 0.0,
+      "commanded_forward_speed": 1.0,
+      "commanded_radians_per_second": 0.0
+    },
+    {
+      "elapsed_seconds": 0.9800602499999513,
+      "horizontal_position": 0.9759998321533203,
+      "vertical_position": 0.0,
+      "heading_degrees": 0.0,
+      "commanded_forward_speed": 1.0,
+      "commanded_radians_per_second": 0.0
+    },
+    {
+      "elapsed_seconds": 1.0002819169999384,
+      "horizontal_position": 1.0079998970031738,
+      "vertical_position": 0.0,
+      "heading_degrees": 0.0,
+      "commanded_forward_speed": 1.0,
+      "commanded_radians_per_second": 0.0
+    },
+    {
+      "elapsed_seconds": 1.0199781250000797,
+      "horizontal_position": 1.0240001678466797,
+      "vertical_position": 0.0,
+      "heading_degrees": 0.0,
+      "commanded_forward_speed": 1.0,
+      "commanded_radians_per_second": 0.0
+    },
+    {
+      "elapsed_seconds": 1.0405674169999202,
+      "horizontal_position": 1.0399999618530273,
+      "vertical_position": 0.0,
+      "heading_degrees": 0.0,
+      "commanded_forward_speed": 1.0,
+      "commanded_radians_per_second": 0.0
+    },
+    {
+      "elapsed_seconds": 1.0615287499999795,
+      "horizontal_position": 1.0560002326965332,
+      "vertical_position": 0.0,
+      "heading_degrees": 0.0,
+      "commanded_forward_speed": 1.0,
+      "commanded_radians_per_second": 0.0
+    },
+    {
+      "elapsed_seconds": 1.0804567089999182,
+      "horizontal_position": 1.0879998207092285,
+      "vertical_position": 0.0,
+      "heading_degrees": 0.0,
+      "commanded_forward_speed": 1.0,
+      "commanded_radians_per_second": 0.0
+    },
+    {
+      "elapsed_seconds": 1.100338334000071,
+      "horizontal_position": 1.1040000915527344,
+      "vertical_position": 0.0,
+      "heading_degrees": 0.0,
+      "commanded_forward_speed": 1.0,
+      "commanded_radians_per_second": 0.0
+    },
+    {
+      "elapsed_seconds": 1.120206625000037,
+      "horizontal_position": 1.119999885559082,
+      "vertical_position": 0.0,
+      "heading_degrees": 0.0,
+      "commanded_forward_speed": 1.0,
+      "commanded_radians_per_second": 0.0
+    },
+    {
+      "elapsed_seconds": 1.1403048750000835,
+      "horizontal_position": 1.136000156402588,
+      "vertical_position": 0.0,
+      "heading_degrees": 0.0,
+      "commanded_forward_speed": 1.0,
+      "commanded_radians_per_second": 0.0
+    },
+    {
+      "elapsed_seconds": 1.1602357090000623,
+      "horizontal_position": 1.1680002212524414,
+      "vertical_position": 0.0,
+      "heading_degrees": 0.0,
+      "commanded_forward_speed": 1.0,
+      "commanded_radians_per_second": 0.0
+    },
+    {
+      "elapsed_seconds": 1.1800480839999636,
+      "horizontal_position": 1.184000015258789,
+      "vertical_position": 0.0,
+      "heading_degrees": 0.0,
+      "commanded_forward_speed": 1.0,
+      "commanded_radians_per_second": 0.0
+    },
+    {
+      "elapsed_seconds": 1.20006075099991,
+      "horizontal_position": 1.1999998092651367,
+      "vertical_position": 0.0,
+      "heading_degrees": 0.0,
+      "commanded_forward_speed": 1.0,
+      "commanded_radians_per_second": 0.0
+    },
+    {
+      "elapsed_seconds": 1.220462376000114,
+      "horizontal_position": 1.2160000801086426,
+      "vertical_position": 0.0,
+      "heading_degrees": 0.0,
+      "commanded_forward_speed": 1.0,
+      "commanded_radians_per_second": 0.0
+    },
+    {
+      "elapsed_seconds": 1.2404483759999039,
+      "horizontal_position": 1.248000144958496,
+      "vertical_position": 0.0,
+      "heading_degrees": 0.0,
+      "commanded_forward_speed": 1.0,
+      "commanded_radians_per_second": 0.0
+    },
+    {
+      "elapsed_seconds": 1.259957500999917,
+      "horizontal_position": 1.2639999389648438,
+      "vertical_position": 0.0,
+      "heading_degrees": 0.0,
+      "commanded_forward_speed": 1.0,
+      "commanded_radians_per_second": 0.0
+    },
+    {
+      "elapsed_seconds": 1.280597125999975,
+      "horizontal_position": 1.2800002098083496,
+      "vertical_position": 0.0,
+      "heading_degrees": 0.0,
+      "commanded_forward_speed": 1.0,
+      "commanded_radians_per_second": 0.0
+    },
+    {
+      "elapsed_seconds": 1.2999820420000106,
+      "horizontal_position": 1.2960000038146973,
+      "vertical_position": 0.0,
+      "heading_degrees": 0.0,
+      "commanded_forward_speed": 1.0,
+      "commanded_radians_per_second": 0.0
+    },
+    {
+      "elapsed_seconds": 1.3200352090000251,
+      "horizontal_position": 1.311999797821045,
+      "vertical_position": 0.0,
+      "heading_degrees": 0.0,
+      "commanded_forward_speed": 1.0,
+      "commanded_radians_per_second": 0.0
+    },
+    {
+      "elapsed_seconds": 1.3400193340000897,
+      "horizontal_position": 1.3439998626708984,
+      "vertical_position": 0.0,
+      "heading_degrees": 0.0,
+      "commanded_forward_speed": 1.0,
+      "commanded_radians_per_second": 0.0
+    },
+    {
+      "elapsed_seconds": 1.3600368760000947,
+      "horizontal_position": 1.3600001335144043,
+      "vertical_position": 0.0,
+      "heading_degrees": 0.0,
+      "commanded_forward_speed": 1.0,
+      "commanded_radians_per_second": 0.0
+    },
+    {
+      "elapsed_seconds": 1.3842466670000704,
+      "horizontal_position": 1.375999927520752,
+      "vertical_position": 0.0,
+      "heading_degrees": 0.0,
+      "commanded_forward_speed": 1.0,
+      "commanded_radians_per_second": 0.0
+    },
+    {
+      "elapsed_seconds": 1.4009072920000563,
+      "horizontal_position": 1.4079999923706055,
+      "vertical_position": 0.0,
+      "heading_degrees": 0.0,
+      "commanded_forward_speed": 1.0,
+      "commanded_radians_per_second": 0.0
+    },
+    {
+      "elapsed_seconds": 1.4200955010001053,
+      "horizontal_position": 1.4239997863769531,
+      "vertical_position": 0.0,
+      "heading_degrees": 0.0,
+      "commanded_forward_speed": 1.0,
+      "commanded_radians_per_second": 0.0
+    },
+    {
+      "elapsed_seconds": 1.4422588760000963,
+      "horizontal_position": 1.440000057220459,
+      "vertical_position": 0.0,
+      "heading_degrees": 0.0,
+      "commanded_forward_speed": 1.0,
+      "commanded_radians_per_second": 0.0
+    },
+    {
+      "elapsed_seconds": 1.4600447089999307,
+      "horizontal_position": 1.4559998512268066,
+      "vertical_position": 0.0,
+      "heading_degrees": 0.0,
+      "commanded_forward_speed": 1.0,
+      "commanded_radians_per_second": 0.0
+    },
+    {
+      "elapsed_seconds": 1.4799588339999445,
+      "horizontal_position": 1.4879999160766602,
+      "vertical_position": 0.0,
+      "heading_degrees": 0.0,
+      "commanded_forward_speed": 1.0,
+      "commanded_radians_per_second": 0.0
+    },
+    {
+      "elapsed_seconds": 1.5001945009998963,
+      "horizontal_position": 1.504000186920166,
+      "vertical_position": 0.0,
+      "heading_degrees": 0.0,
+      "commanded_forward_speed": 1.0,
+      "commanded_radians_per_second": 0.0
+    },
+    {
+      "elapsed_seconds": 1.5200027089999821,
+      "horizontal_position": 1.5199999809265137,
+      "vertical_position": 0.0,
+      "heading_degrees": 0.0,
+      "commanded_forward_speed": 1.0,
+      "commanded_radians_per_second": 0.0
+    },
+    {
+      "elapsed_seconds": 1.5403117509999902,
+      "horizontal_position": 1.5359997749328613,
+      "vertical_position": 0.0,
+      "heading_degrees": 0.0,
+      "commanded_forward_speed": 1.0,
+      "commanded_radians_per_second": 0.0
+    },
+    {
+      "elapsed_seconds": 1.5599660010000207,
+      "horizontal_position": 1.5679998397827148,
+      "vertical_position": 0.0,
+      "heading_degrees": 0.0,
+      "commanded_forward_speed": 1.0,
+      "commanded_radians_per_second": 0.0
+    },
+    {
+      "elapsed_seconds": 1.5801050420000138,
+      "horizontal_position": 1.5840001106262207,
+      "vertical_position": 0.0,
+      "heading_degrees": 0.0,
+      "commanded_forward_speed": 1.0,
+      "commanded_radians_per_second": 0.0
+    },
+    {
+      "elapsed_seconds": 1.6002389170000697,
+      "horizontal_position": 1.5999999046325684,
+      "vertical_position": 0.0,
+      "heading_degrees": 0.0,
+      "commanded_forward_speed": 1.0,
+      "commanded_radians_per_second": 0.0
+    },
+    {
+      "elapsed_seconds": 1.6200329589999,
+      "horizontal_position": 1.6160001754760742,
+      "vertical_position": 0.0,
+      "heading_degrees": 0.0,
+      "commanded_forward_speed": 1.0,
+      "commanded_radians_per_second": 0.0
+    },
+    {
+      "elapsed_seconds": 1.6402705010000318,
+      "horizontal_position": 1.6479997634887695,
+      "vertical_position": 0.0,
+      "heading_degrees": 0.0,
+      "commanded_forward_speed": 1.0,
+      "commanded_radians_per_second": 0.0
+    },
+    {
+      "elapsed_seconds": 1.660582292000072,
+      "horizontal_position": 1.6640000343322754,
+      "vertical_position": 0.0,
+      "heading_degrees": 0.0,
+      "commanded_forward_speed": 1.0,
+      "commanded_radians_per_second": 0.0
+    },
+    {
+      "elapsed_seconds": 1.6801490420000391,
+      "horizontal_position": 1.679999828338623,
+      "vertical_position": 0.0,
+      "heading_degrees": 0.0,
+      "commanded_forward_speed": 1.0,
+      "commanded_radians_per_second": 0.0
+    },
+    {
+      "elapsed_seconds": 1.7001687090000814,
+      "horizontal_position": 1.696000099182129,
+      "vertical_position": 0.0,
+      "heading_degrees": 0.0,
+      "commanded_forward_speed": 1.0,
+      "commanded_radians_per_second": 0.0
+    },
+    {
+      "elapsed_seconds": 1.7201565420000406,
+      "horizontal_position": 1.7280001640319824,
+      "vertical_position": 0.0,
+      "heading_degrees": 0.0,
+      "commanded_forward_speed": 1.0,
+      "commanded_radians_per_second": 0.0
+    },
+    {
+      "elapsed_seconds": 1.7408778340000026,
+      "horizontal_position": 1.74399995803833,
+      "vertical_position": 0.0,
+      "heading_degrees": 0.0,
+      "commanded_forward_speed": 1.0,
+      "commanded_radians_per_second": 0.0
+    },
+    {
+      "elapsed_seconds": 1.760644917000036,
+      "horizontal_position": 1.760000228881836,
+      "vertical_position": 0.0,
+      "heading_degrees": 0.0,
+      "commanded_forward_speed": 1.0,
+      "commanded_radians_per_second": 0.0
+    },
+    {
+      "elapsed_seconds": 1.7808098339999106,
+      "horizontal_position": 1.7760000228881836,
+      "vertical_position": 0.0,
+      "heading_degrees": 0.0,
+      "commanded_forward_speed": 1.0,
+      "commanded_radians_per_second": 0.0
+    },
+    {
+      "elapsed_seconds": 1.8001248339999165,
+      "horizontal_position": 1.808000087738037,
+      "vertical_position": 0.0,
+      "heading_degrees": 0.0,
+      "commanded_forward_speed": 1.0,
+      "commanded_radians_per_second": 0.0
+    },
+    {
+      "elapsed_seconds": 1.8214606260000892,
+      "horizontal_position": 1.8239998817443848,
+      "vertical_position": 0.0,
+      "heading_degrees": 0.0,
+      "commanded_forward_speed": 1.0,
+      "commanded_radians_per_second": 0.0
+    },
+    {
+      "elapsed_seconds": 1.840475625999943,
+      "horizontal_position": 1.8400001525878906,
+      "vertical_position": 0.0,
+      "heading_degrees": 0.0,
+      "commanded_forward_speed": 1.0,
+      "commanded_radians_per_second": 0.0
+    },
+    {
+      "elapsed_seconds": 1.8601809589999903,
+      "horizontal_position": 1.8559999465942383,
+      "vertical_position": 0.0,
+      "heading_degrees": 0.0,
+      "commanded_forward_speed": 1.0,
+      "commanded_radians_per_second": 0.0
+    },
+    {
+      "elapsed_seconds": 1.8799592919999668,
+      "horizontal_position": 1.8880000114440918,
+      "vertical_position": 0.0,
+      "heading_degrees": 0.0,
+      "commanded_forward_speed": 1.0,
+      "commanded_radians_per_second": 0.0
+    },
+    {
+      "elapsed_seconds": 1.9004329179999786,
+      "horizontal_position": 1.9039998054504395,
+      "vertical_position": 0.0,
+      "heading_degrees": 0.0,
+      "commanded_forward_speed": 1.0,
+      "commanded_radians_per_second": 0.0
+    },
+    {
+      "elapsed_seconds": 1.9200098759999946,
+      "horizontal_position": 1.9200000762939453,
+      "vertical_position": 0.0,
+      "heading_degrees": 0.0,
+      "commanded_forward_speed": 1.0,
+      "commanded_radians_per_second": 0.0
+    },
+    {
+      "elapsed_seconds": 1.942008751000003,
+      "horizontal_position": 1.935999870300293,
+      "vertical_position": 0.0,
+      "heading_degrees": 0.0,
+      "commanded_forward_speed": 1.0,
+      "commanded_radians_per_second": 0.0
+    },
+    {
+      "elapsed_seconds": 1.9600817509999615,
+      "horizontal_position": 1.9679999351501465,
+      "vertical_position": 0.0,
+      "heading_degrees": 0.0,
+      "commanded_forward_speed": 1.0,
+      "commanded_radians_per_second": 0.0
+    },
+    {
+      "elapsed_seconds": 1.9804474180000398,
+      "horizontal_position": 1.9840002059936523,
+      "vertical_position": 0.0,
+      "heading_degrees": 0.0,
+      "commanded_forward_speed": 1.0,
+      "commanded_radians_per_second": 0.0
+    },
+    {
+      "elapsed_seconds": 2.0004135429999224,
+      "horizontal_position": 2.0,
+      "vertical_position": 0.0,
+      "heading_degrees": 0.0,
+      "commanded_forward_speed": 1.0,
+      "commanded_radians_per_second": 0.0
+    },
+    {
+      "elapsed_seconds": 2.0201678759999595,
+      "horizontal_position": 2.0159997940063477,
+      "vertical_position": 0.0,
+      "heading_degrees": 0.0,
+      "commanded_forward_speed": 1.0,
+      "commanded_radians_per_second": 0.0
+    },
+    {
+      "elapsed_seconds": 2.0400005429999055,
+      "horizontal_position": 2.047999858856201,
+      "vertical_position": 0.0,
+      "heading_degrees": 0.0,
+      "commanded_forward_speed": 1.0,
+      "commanded_radians_per_second": 0.0
+    },
+    {
+      "elapsed_seconds": 2.0600032509998982,
+      "horizontal_position": 2.064000129699707,
+      "vertical_position": 0.0,
+      "heading_degrees": 0.0,
+      "commanded_forward_speed": 1.0,
+      "commanded_radians_per_second": 0.0
+    },
+    {
+      "elapsed_seconds": 2.080432708999979,
+      "horizontal_position": 2.0799999237060547,
+      "vertical_position": 0.0,
+      "heading_degrees": 0.0,
+      "commanded_forward_speed": 1.0,
+      "commanded_radians_per_second": 0.0
+    },
+    {
+      "elapsed_seconds": 2.1000510010001108,
+      "horizontal_position": 2.0960001945495605,
+      "vertical_position": 0.0,
+      "heading_degrees": 0.0,
+      "commanded_forward_speed": 1.0,
+      "commanded_radians_per_second": 0.0
+    },
+    {
+      "elapsed_seconds": 2.1200053760001083,
+      "horizontal_position": 2.127999782562256,
+      "vertical_position": 0.0,
+      "heading_degrees": 0.0,
+      "commanded_forward_speed": 1.0,
+      "commanded_radians_per_second": 0.0
+    },
+    {
+      "elapsed_seconds": 2.1409379179999632,
+      "horizontal_position": 2.1440000534057617,
+      "vertical_position": 0.0,
+      "heading_degrees": 0.0,
+      "commanded_forward_speed": 1.0,
+      "commanded_radians_per_second": 0.0
+    },
+    {
+      "elapsed_seconds": 2.1604394589999174,
+      "horizontal_position": 2.1599998474121094,
+      "vertical_position": 0.0,
+      "heading_degrees": 0.0,
+      "commanded_forward_speed": 1.0,
+      "commanded_radians_per_second": 0.0
+    },
+    {
+      "elapsed_seconds": 2.1801922930001183,
+      "horizontal_position": 2.1760001182556152,
+      "vertical_position": 0.0,
+      "heading_degrees": 0.0,
+      "commanded_forward_speed": 1.0,
+      "commanded_radians_per_second": 0.0
+    },
+    {
+      "elapsed_seconds": 2.2001257090000763,
+      "horizontal_position": 2.2080001831054688,
+      "vertical_position": 0.0,
+      "heading_degrees": 0.0,
+      "commanded_forward_speed": 1.0,
+      "commanded_radians_per_second": 0.0
+    },
+    {
+      "elapsed_seconds": 2.220167876000005,
+      "horizontal_position": 2.2239999771118164,
+      "vertical_position": 0.0,
+      "heading_degrees": 0.0,
+      "commanded_forward_speed": 1.0,
+      "commanded_radians_per_second": 0.0
+    },
+    {
+      "elapsed_seconds": 2.240980876000094,
+      "horizontal_position": 2.239999771118164,
+      "vertical_position": 0.0,
+      "heading_degrees": 0.0,
+      "commanded_forward_speed": 1.0,
+      "commanded_radians_per_second": 0.0
+    },
+    {
+      "elapsed_seconds": 2.2625258339999164,
+      "horizontal_position": 2.25600004196167,
+      "vertical_position": 0.0,
+      "heading_degrees": 0.0,
+      "commanded_forward_speed": 1.0,
+      "commanded_radians_per_second": 0.0
+    },
+    {
+      "elapsed_seconds": 2.2803497509999033,
+      "horizontal_position": 2.2880001068115234,
+      "vertical_position": 0.0,
+      "heading_degrees": 0.0,
+      "commanded_forward_speed": 1.0,
+      "commanded_radians_per_second": 0.0
+    },
+    {
+      "elapsed_seconds": 2.3009681260000434,
+      "horizontal_position": 2.303999900817871,
+      "vertical_position": 0.0,
+      "heading_degrees": 0.0,
+      "commanded_forward_speed": 1.0,
+      "commanded_radians_per_second": 0.0
+    },
+    {
+      "elapsed_seconds": 2.3205136680001033,
+      "horizontal_position": 2.320000171661377,
+      "vertical_position": 0.0,
+      "heading_degrees": 0.0,
+      "commanded_forward_speed": 1.0,
+      "commanded_radians_per_second": 0.0
+    },
+    {
+      "elapsed_seconds": 2.3407170840000617,
+      "horizontal_position": 2.3359999656677246,
+      "vertical_position": 0.0,
+      "heading_degrees": 0.0,
+      "commanded_forward_speed": 1.0,
+      "commanded_radians_per_second": 0.0
+    },
+    {
+      "elapsed_seconds": 2.3606216680000216,
+      "horizontal_position": 2.3520002365112305,
+      "vertical_position": 0.0,
+      "heading_degrees": 0.0,
+      "commanded_forward_speed": 1.0,
+      "commanded_radians_per_second": 0.0
+    },
+    {
+      "elapsed_seconds": 2.3804578760000368,
+      "horizontal_position": 2.383999824523926,
+      "vertical_position": 0.0,
+      "heading_degrees": 0.0,
+      "commanded_forward_speed": 1.0,
+      "commanded_radians_per_second": 0.0
+    },
+    {
+      "elapsed_seconds": 2.3999819590001152,
+      "horizontal_position": 2.4000000953674316,
+      "vertical_position": 0.0,
+      "heading_degrees": 0.0,
+      "commanded_forward_speed": 1.0,
+      "commanded_radians_per_second": 0.0
+    },
+    {
+      "elapsed_seconds": 2.4202859590000116,
+      "horizontal_position": 2.4159998893737793,
+      "vertical_position": 0.0,
+      "heading_degrees": 0.0,
+      "commanded_forward_speed": 1.0,
+      "commanded_radians_per_second": 0.0
+    },
+    {
+      "elapsed_seconds": 2.440140376000045,
+      "horizontal_position": 2.447999954223633,
+      "vertical_position": 0.0,
+      "heading_degrees": 0.0,
+      "commanded_forward_speed": 1.0,
+      "commanded_radians_per_second": 0.0
+    },
+    {
+      "elapsed_seconds": 2.460004834000074,
+      "horizontal_position": 2.4640002250671387,
+      "vertical_position": 0.0,
+      "heading_degrees": 0.0,
+      "commanded_forward_speed": 1.0,
+      "commanded_radians_per_second": 0.0
+    },
+    {
+      "elapsed_seconds": 2.4808155840000836,
+      "horizontal_position": 2.4800000190734863,
+      "vertical_position": 0.0,
+      "heading_degrees": 0.0,
+      "commanded_forward_speed": 1.0,
+      "commanded_radians_per_second": 0.0
+    },
+    {
+      "elapsed_seconds": 2.5010886679999658,
+      "horizontal_position": 2.495999813079834,
+      "vertical_position": 0.0,
+      "heading_degrees": 0.0,
+      "commanded_forward_speed": 1.0,
+      "commanded_radians_per_second": 0.0
+    },
+    {
+      "elapsed_seconds": 2.519970793000084,
+      "horizontal_position": 2.5280003547668457,
+      "vertical_position": 0.0,
+      "heading_degrees": 0.0,
+      "commanded_forward_speed": 1.0,
+      "commanded_radians_per_second": 0.0
+    },
+    {
+      "elapsed_seconds": 2.540149584000119,
+      "horizontal_position": 2.5440001487731934,
+      "vertical_position": 0.0,
+      "heading_degrees": 0.0,
+      "commanded_forward_speed": 1.0,
+      "commanded_radians_per_second": 0.0
+    },
+    {
+      "elapsed_seconds": 2.560520500999928,
+      "horizontal_position": 2.559999942779541,
+      "vertical_position": 0.0,
+      "heading_degrees": 0.0,
+      "commanded_forward_speed": 1.0,
+      "commanded_radians_per_second": 0.0
+    },
+    {
+      "elapsed_seconds": 2.5800995009999497,
+      "horizontal_position": 2.5759997367858887,
+      "vertical_position": 0.0,
+      "heading_degrees": 0.0,
+      "commanded_forward_speed": 1.0,
+      "commanded_radians_per_second": 0.0
+    },
+    {
+      "elapsed_seconds": 2.600016043000096,
+      "horizontal_position": 2.6080002784729004,
+      "vertical_position": 0.0,
+      "heading_degrees": 0.0,
+      "commanded_forward_speed": 1.0,
+      "commanded_radians_per_second": 0.0
+    },
+    {
+      "elapsed_seconds": 2.620303376000038,
+      "horizontal_position": 2.624000072479248,
+      "vertical_position": 0.0,
+      "heading_degrees": 0.0,
+      "commanded_forward_speed": 1.0,
+      "commanded_radians_per_second": 0.0
+    },
+    {
+      "elapsed_seconds": 2.640287167999986,
+      "horizontal_position": 2.6399998664855957,
+      "vertical_position": 0.0,
+      "heading_degrees": 0.0,
+      "commanded_forward_speed": 1.0,
+      "commanded_radians_per_second": 0.0
+    },
+    {
+      "elapsed_seconds": 2.6600638350000736,
+      "horizontal_position": 2.6559996604919434,
+      "vertical_position": 0.0,
+      "heading_degrees": 0.0,
+      "commanded_forward_speed": 1.0,
+      "commanded_radians_per_second": 0.0
+    },
+    {
+      "elapsed_seconds": 2.680517751000025,
+      "horizontal_position": 2.688000202178955,
+      "vertical_position": 0.0,
+      "heading_degrees": 0.0,
+      "commanded_forward_speed": 1.0,
+      "commanded_radians_per_second": 0.0
+    },
+    {
+      "elapsed_seconds": 2.699960250999993,
+      "horizontal_position": 2.7039999961853027,
+      "vertical_position": 0.0,
+      "heading_degrees": 0.0,
+      "commanded_forward_speed": 1.0,
+      "commanded_radians_per_second": 0.0
+    },
+    {
+      "elapsed_seconds": 2.720047542999964,
+      "horizontal_position": 2.7199997901916504,
+      "vertical_position": 0.0,
+      "heading_degrees": 0.0,
+      "commanded_forward_speed": 1.0,
+      "commanded_radians_per_second": 0.0
+    },
+    {
+      "elapsed_seconds": 2.7490680010000688,
+      "horizontal_position": 2.735999584197998,
+      "vertical_position": 0.0,
+      "heading_degrees": 0.0,
+      "commanded_forward_speed": 1.0,
+      "commanded_radians_per_second": 0.0
+    },
+    {
+      "elapsed_seconds": 2.765521751000051,
+      "horizontal_position": 2.735999584197998,
+      "vertical_position": 0.0,
+      "heading_degrees": 0.0,
+      "commanded_forward_speed": 1.0,
+      "commanded_radians_per_second": 0.0
+    },
+    {
+      "elapsed_seconds": 2.802857084999914,
+      "horizontal_position": 2.735999584197998,
+      "vertical_position": 0.0,
+      "heading_degrees": 0.0,
+      "commanded_forward_speed": 1.0,
+      "commanded_radians_per_second": 0.0
+    },
+    {
+      "elapsed_seconds": 2.8202741259999584,
+      "horizontal_position": 2.816000461578369,
+      "vertical_position": 0.0,
+      "heading_degrees": 0.0,
+      "commanded_forward_speed": 1.0,
+      "commanded_radians_per_second": 0.0
+    },
+    {
+      "elapsed_seconds": 2.841697085000078,
+      "horizontal_position": 2.832000255584717,
+      "vertical_position": 0.0,
+      "heading_degrees": 0.0,
+      "commanded_forward_speed": 1.0,
+      "commanded_radians_per_second": 0.0
+    },
+    {
+      "elapsed_seconds": 2.8603809599999295,
+      "horizontal_position": 2.863999843597412,
+      "vertical_position": 0.0,
+      "heading_degrees": 0.0,
+      "commanded_forward_speed": 1.0,
+      "commanded_radians_per_second": 0.0
+    },
+    {
+      "elapsed_seconds": 2.880547168000021,
+      "horizontal_position": 2.8799996376037598,
+      "vertical_position": 0.0,
+      "heading_degrees": 0.0,
+      "commanded_forward_speed": 1.0,
+      "commanded_radians_per_second": 0.0
+    },
+    {
+      "elapsed_seconds": 2.9005119599999034,
+      "horizontal_position": 2.896000385284424,
+      "vertical_position": 0.0,
+      "heading_degrees": 0.0,
+      "commanded_forward_speed": 1.0,
+      "commanded_radians_per_second": 0.0
+    },
+    {
+      "elapsed_seconds": 2.920025834999933,
+      "horizontal_position": 2.927999973297119,
+      "vertical_position": 0.0,
+      "heading_degrees": 0.0,
+      "commanded_forward_speed": 1.0,
+      "commanded_radians_per_second": 0.0
+    },
+    {
+      "elapsed_seconds": 2.94003237600009,
+      "horizontal_position": 2.943999767303467,
+      "vertical_position": 0.0,
+      "heading_degrees": 0.0,
+      "commanded_forward_speed": 1.0,
+      "commanded_radians_per_second": 0.0
+    },
+    {
+      "elapsed_seconds": 2.961011001000088,
+      "horizontal_position": 2.9599995613098145,
+      "vertical_position": 0.0,
+      "heading_degrees": 0.0,
+      "commanded_forward_speed": 1.0,
+      "commanded_radians_per_second": 0.0
+    },
+    {
+      "elapsed_seconds": 2.9803240430001097,
+      "horizontal_position": 2.9760003089904785,
+      "vertical_position": 0.0,
+      "heading_degrees": 0.0,
+      "commanded_forward_speed": 1.0,
+      "commanded_radians_per_second": 0.0
+    },
+    {
+      "elapsed_seconds": 3.0000572100000227,
+      "horizontal_position": 3.007999897003174,
+      "vertical_position": 0.0,
+      "heading_degrees": 0.0,
+      "commanded_forward_speed": 0.0,
+      "commanded_radians_per_second": 1.5707963267948966
+    },
+    {
+      "elapsed_seconds": 3.0206155430000763,
+      "horizontal_position": 3.007999897003174,
+      "vertical_position": 0.0,
+      "heading_degrees": 1.4400000315339143,
+      "commanded_forward_speed": 0.0,
+      "commanded_radians_per_second": 1.5707963267948966
+    },
+    {
+      "elapsed_seconds": 3.0405492100001084,
+      "horizontal_position": 3.007999897003174,
+      "vertical_position": 0.0,
+      "heading_degrees": 1.4400000315339143,
+      "commanded_forward_speed": 0.0,
+      "commanded_radians_per_second": 1.5707963267948966
+    },
+    {
+      "elapsed_seconds": 3.0610241260001203,
+      "horizontal_position": 3.007999897003174,
+      "vertical_position": 0.0,
+      "heading_degrees": 1.4400000315339143,
+      "commanded_forward_speed": 0.0,
+      "commanded_radians_per_second": 1.5707963267948966
+    },
+    {
+      "elapsed_seconds": 3.0826907099999517,
+      "horizontal_position": 3.007999897003174,
+      "vertical_position": 0.0,
+      "heading_degrees": 2.8800000630678286,
+      "commanded_forward_speed": 0.0,
+      "commanded_radians_per_second": 1.5707963267948966
+    },
+    {
+      "elapsed_seconds": 3.1004616259999693,
+      "horizontal_position": 3.007999897003174,
+      "vertical_position": 0.0,
+      "heading_degrees": 4.319999881158331,
+      "commanded_forward_speed": 0.0,
+      "commanded_radians_per_second": 1.5707963267948966
+    },
+    {
+      "elapsed_seconds": 3.120720585000072,
+      "horizontal_position": 3.007999897003174,
+      "vertical_position": 0.0,
+      "heading_degrees": 5.760000126135657,
+      "commanded_forward_speed": 0.0,
+      "commanded_radians_per_second": 1.5707963267948966
+    },
+    {
+      "elapsed_seconds": 3.140173793000031,
+      "horizontal_position": 3.007999897003174,
+      "vertical_position": 0.0,
+      "heading_degrees": 8.639999762316663,
+      "commanded_forward_speed": 0.0,
+      "commanded_radians_per_second": 1.5707963267948966
+    },
+    {
+      "elapsed_seconds": 3.160184375999961,
+      "horizontal_position": 3.007999897003174,
+      "vertical_position": 0.0,
+      "heading_degrees": 10.080000007293988,
+      "commanded_forward_speed": 0.0,
+      "commanded_radians_per_second": 1.5707963267948966
+    },
+    {
+      "elapsed_seconds": 3.1801819180000166,
+      "horizontal_position": 3.007999897003174,
+      "vertical_position": 0.0,
+      "heading_degrees": 11.520000252271315,
+      "commanded_forward_speed": 0.0,
+      "commanded_radians_per_second": 1.5707963267948966
+    },
+    {
+      "elapsed_seconds": 3.201169918000005,
+      "horizontal_position": 3.007999897003174,
+      "vertical_position": 0.0,
+      "heading_degrees": 12.959999643474994,
+      "commanded_forward_speed": 0.0,
+      "commanded_radians_per_second": 1.5707963267948966
+    },
+    {
+      "elapsed_seconds": 3.2224662510000144,
+      "horizontal_position": 3.007999897003174,
+      "vertical_position": 0.0,
+      "heading_degrees": 14.400000742225965,
+      "commanded_forward_speed": 0.0,
+      "commanded_radians_per_second": 1.5707963267948966
+    },
+    {
+      "elapsed_seconds": 3.2430612099999507,
+      "horizontal_position": 3.007999897003174,
+      "vertical_position": 0.0,
+      "heading_degrees": 17.279999524633325,
+      "commanded_forward_speed": 0.0,
+      "commanded_radians_per_second": 1.5707963267948966
+    },
+    {
+      "elapsed_seconds": 3.260460125999998,
+      "horizontal_position": 3.007999897003174,
+      "vertical_position": 0.0,
+      "heading_degrees": 18.71999976961065,
+      "commanded_forward_speed": 0.0,
+      "commanded_radians_per_second": 1.5707963267948966
+    },
+    {
+      "elapsed_seconds": 3.2803758350000862,
+      "horizontal_position": 3.007999897003174,
+      "vertical_position": 0.0,
+      "heading_degrees": 20.160000014587975,
+      "commanded_forward_speed": 0.0,
+      "commanded_radians_per_second": 1.5707963267948966
+    },
+    {
+      "elapsed_seconds": 3.300878168000054,
+      "horizontal_position": 3.007999897003174,
+      "vertical_position": 0.0,
+      "heading_degrees": 23.04000050454263,
+      "commanded_forward_speed": 0.0,
+      "commanded_radians_per_second": 1.5707963267948966
+    },
+    {
+      "elapsed_seconds": 3.3200639599999704,
+      "horizontal_position": 3.007999897003174,
+      "vertical_position": 0.0,
+      "heading_degrees": 24.480000749519952,
+      "commanded_forward_speed": 0.0,
+      "commanded_radians_per_second": 1.5707963267948966
+    },
+    {
+      "elapsed_seconds": 3.340574292999918,
+      "horizontal_position": 3.007999897003174,
+      "vertical_position": 0.0,
+      "heading_degrees": 25.919999286949988,
+      "commanded_forward_speed": 0.0,
+      "commanded_radians_per_second": 1.5707963267948966
+    },
+    {
+      "elapsed_seconds": 3.360211335000031,
+      "horizontal_position": 3.007999897003174,
+      "vertical_position": 0.0,
+      "heading_degrees": 27.35999953192731,
+      "commanded_forward_speed": 0.0,
+      "commanded_radians_per_second": 1.5707963267948966
+    },
+    {
+      "elapsed_seconds": 3.379992418000029,
+      "horizontal_position": 3.007999897003174,
+      "vertical_position": 0.0,
+      "heading_degrees": 30.240000021881965,
+      "commanded_forward_speed": 0.0,
+      "commanded_radians_per_second": 1.5707963267948966
+    },
+    {
+      "elapsed_seconds": 3.4001593349998984,
+      "horizontal_position": 3.007999897003174,
+      "vertical_position": 0.0,
+      "heading_degrees": 31.679998559311997,
+      "commanded_forward_speed": 0.0,
+      "commanded_radians_per_second": 1.5707963267948966
+    },
+    {
+      "elapsed_seconds": 3.4201044599999477,
+      "horizontal_position": 3.007999897003174,
+      "vertical_position": 0.0,
+      "heading_degrees": 33.120000511836615,
+      "commanded_forward_speed": 0.0,
+      "commanded_radians_per_second": 1.5707963267948966
+    },
+    {
+      "elapsed_seconds": 3.440552043000025,
+      "horizontal_position": 3.007999897003174,
+      "vertical_position": 0.0,
+      "heading_degrees": 34.55999904926665,
+      "commanded_forward_speed": 0.0,
+      "commanded_radians_per_second": 1.5707963267948966
+    },
+    {
+      "elapsed_seconds": 3.460122751999961,
+      "horizontal_position": 3.007999897003174,
+      "vertical_position": 0.0,
+      "heading_degrees": 37.4399995392213,
+      "commanded_forward_speed": 0.0,
+      "commanded_radians_per_second": 1.5707963267948966
+    },
+    {
+      "elapsed_seconds": 3.4800267099999473,
+      "horizontal_position": 3.007999897003174,
+      "vertical_position": 0.0,
+      "heading_degrees": 38.880001491745915,
+      "commanded_forward_speed": 0.0,
+      "commanded_radians_per_second": 1.5707963267948966
+    },
+    {
+      "elapsed_seconds": 3.5003947099999095,
+      "horizontal_position": 3.007999897003174,
+      "vertical_position": 0.0,
+      "heading_degrees": 40.32000002917595,
+      "commanded_forward_speed": 0.0,
+      "commanded_radians_per_second": 1.5707963267948966
+    },
+    {
+      "elapsed_seconds": 3.520218376999992,
+      "horizontal_position": 3.007999897003174,
+      "vertical_position": 0.0,
+      "heading_degrees": 41.75999856660599,
+      "commanded_forward_speed": 0.0,
+      "commanded_radians_per_second": 1.5707963267948966
+    },
+    {
+      "elapsed_seconds": 3.541708252000035,
+      "horizontal_position": 3.007999897003174,
+      "vertical_position": 0.0,
+      "heading_degrees": 44.63999905656063,
+      "commanded_forward_speed": 0.0,
+      "commanded_radians_per_second": 1.5707963267948966
+    },
+    {
+      "elapsed_seconds": 3.5602747099999306,
+      "horizontal_position": 3.007999897003174,
+      "vertical_position": 0.0,
+      "heading_degrees": 46.08000100908526,
+      "commanded_forward_speed": 0.0,
+      "commanded_radians_per_second": 1.5707963267948966
+    },
+    {
+      "elapsed_seconds": 3.580272084999933,
+      "horizontal_position": 3.007999897003174,
+      "vertical_position": 0.0,
+      "heading_degrees": 47.51999954651529,
+      "commanded_forward_speed": 0.0,
+      "commanded_radians_per_second": 1.5707963267948966
+    },
+    {
+      "elapsed_seconds": 3.600208710000061,
+      "horizontal_position": 3.007999897003174,
+      "vertical_position": 0.0,
+      "heading_degrees": 48.960001499039905,
+      "commanded_forward_speed": 0.0,
+      "commanded_radians_per_second": 1.5707963267948966
+    },
+    {
+      "elapsed_seconds": 3.6224555430001146,
+      "horizontal_position": 3.007999897003174,
+      "vertical_position": 0.0,
+      "heading_degrees": 51.839998573899976,
+      "commanded_forward_speed": 0.0,
+      "commanded_radians_per_second": 1.5707963267948966
+    },
+    {
+      "elapsed_seconds": 3.6400856679999833,
+      "horizontal_position": 3.007999897003174,
+      "vertical_position": 0.0,
+      "heading_degrees": 53.280000526424594,
+      "commanded_forward_speed": 0.0,
+      "commanded_radians_per_second": 1.5707963267948966
+    },
+    {
+      "elapsed_seconds": 3.661985751999964,
+      "horizontal_position": 3.007999897003174,
+      "vertical_position": 0.0,
+      "heading_degrees": 54.71999906385462,
+      "commanded_forward_speed": 0.0,
+      "commanded_radians_per_second": 1.5707963267948966
+    },
+    {
+      "elapsed_seconds": 3.681243918000064,
+      "horizontal_position": 3.007999897003174,
+      "vertical_position": 0.0,
+      "heading_degrees": 56.16000101637924,
+      "commanded_forward_speed": 0.0,
+      "commanded_radians_per_second": 1.5707963267948966
+    },
+    {
+      "elapsed_seconds": 3.7000415019999764,
+      "horizontal_position": 3.007999897003174,
+      "vertical_position": 0.0,
+      "heading_degrees": 59.03999809123931,
+      "commanded_forward_speed": 0.0,
+      "commanded_radians_per_second": 1.5707963267948966
+    },
+    {
+      "elapsed_seconds": 3.72020995999992,
+      "horizontal_position": 3.007999897003174,
+      "vertical_position": 0.0,
+      "heading_degrees": 60.48000004376393,
+      "commanded_forward_speed": 0.0,
+      "commanded_radians_per_second": 1.5707963267948966
+    },
+    {
+      "elapsed_seconds": 3.740351959999998,
+      "horizontal_position": 3.007999897003174,
+      "vertical_position": 0.0,
+      "heading_degrees": 61.92000199628855,
+      "commanded_forward_speed": 0.0,
+      "commanded_radians_per_second": 1.5707963267948966
+    },
+    {
+      "elapsed_seconds": 3.760771835000014,
+      "horizontal_position": 3.007999897003174,
+      "vertical_position": 0.0,
+      "heading_degrees": 63.359997118623994,
+      "commanded_forward_speed": 0.0,
+      "commanded_radians_per_second": 1.5707963267948966
+    },
+    {
+      "elapsed_seconds": 3.7799823769998966,
+      "horizontal_position": 3.007999897003174,
+      "vertical_position": 0.0,
+      "heading_degrees": 66.24000102367323,
+      "commanded_forward_speed": 0.0,
+      "commanded_radians_per_second": 1.5707963267948966
+    },
+    {
+      "elapsed_seconds": 3.7999769600000946,
+      "horizontal_position": 3.007999897003174,
+      "vertical_position": 0.0,
+      "heading_degrees": 67.68000297619785,
+      "commanded_forward_speed": 0.0,
+      "commanded_radians_per_second": 1.5707963267948966
+    },
+    {
+      "elapsed_seconds": 3.8201192520000404,
+      "horizontal_position": 3.007999897003174,
+      "vertical_position": 0.0,
+      "heading_degrees": 69.1199980985333,
+      "commanded_forward_speed": 0.0,
+      "commanded_radians_per_second": 1.5707963267948966
+    },
+    {
+      "elapsed_seconds": 3.8402104179999696,
+      "horizontal_position": 3.007999897003174,
+      "vertical_position": 0.0,
+      "heading_degrees": 70.56000005105791,
+      "commanded_forward_speed": 0.0,
+      "commanded_radians_per_second": 1.5707963267948966
+    },
+    {
+      "elapsed_seconds": 3.860017252000034,
+      "horizontal_position": 3.007999897003174,
+      "vertical_position": 0.0,
+      "heading_degrees": 73.43999712591798,
+      "commanded_forward_speed": 0.0,
+      "commanded_radians_per_second": 1.5707963267948966
+    },
+    {
+      "elapsed_seconds": 3.879980585000112,
+      "horizontal_position": 3.007999897003174,
+      "vertical_position": 0.0,
+      "heading_degrees": 74.8799990784426,
+      "commanded_forward_speed": 0.0,
+      "commanded_radians_per_second": 1.5707963267948966
+    },
+    {
+      "elapsed_seconds": 3.900152460000072,
+      "horizontal_position": 3.007999897003174,
+      "vertical_position": 0.0,
+      "heading_degrees": 76.32000103096722,
+      "commanded_forward_speed": 0.0,
+      "commanded_radians_per_second": 1.5707963267948966
+    },
+    {
+      "elapsed_seconds": 3.9205855430000156,
+      "horizontal_position": 3.007999897003174,
+      "vertical_position": 0.0,
+      "heading_degrees": 77.76000298349183,
+      "commanded_forward_speed": 0.0,
+      "commanded_radians_per_second": 1.5707963267948966
+    },
+    {
+      "elapsed_seconds": 3.9401146679999783,
+      "horizontal_position": 3.007999897003174,
+      "vertical_position": 0.0,
+      "heading_degrees": 80.6400000583519,
+      "commanded_forward_speed": 0.0,
+      "commanded_radians_per_second": 1.5707963267948966
+    },
+    {
+      "elapsed_seconds": 3.9604109179999796,
+      "horizontal_position": 3.007999897003174,
+      "vertical_position": 0.0,
+      "heading_degrees": 82.08000201087653,
+      "commanded_forward_speed": 0.0,
+      "commanded_radians_per_second": 1.5707963267948966
+    },
+    {
+      "elapsed_seconds": 3.9799878349999744,
+      "horizontal_position": 3.007999897003174,
+      "vertical_position": 0.0,
+      "heading_degrees": 83.51999713321197,
+      "commanded_forward_speed": 0.0,
+      "commanded_radians_per_second": 1.5707963267948966
+    },
+    {
+      "elapsed_seconds": 4.000864544000024,
+      "horizontal_position": 3.007999897003174,
+      "vertical_position": 0.0,
+      "heading_degrees": 84.95999908573658,
+      "commanded_forward_speed": 1.0,
+      "commanded_radians_per_second": 0.0
+    },
+    {
+      "elapsed_seconds": 4.020283710000058,
+      "horizontal_position": 3.0108113288879395,
+      "vertical_position": 0.0318760871887207,
+      "heading_degrees": 84.95999908573658,
+      "commanded_forward_speed": 1.0,
+      "commanded_radians_per_second": 0.0
+    },
+    {
+      "elapsed_seconds": 4.040843919000054,
+      "horizontal_position": 3.0122170448303223,
+      "vertical_position": 0.047814369201660156,
+      "heading_degrees": 84.95999908573658,
+      "commanded_forward_speed": 1.0,
+      "commanded_radians_per_second": 0.0
+    },
+    {
+      "elapsed_seconds": 4.060376918999964,
+      "horizontal_position": 3.013622760772705,
+      "vertical_position": 0.06375265121459961,
+      "heading_degrees": 84.95999908573658,
+      "commanded_forward_speed": 1.0,
+      "commanded_radians_per_second": 0.0
+    },
+    {
+      "elapsed_seconds": 4.080155293999951,
+      "horizontal_position": 3.015028476715088,
+      "vertical_position": 0.07969045639038086,
+      "heading_degrees": 84.95999908573658,
+      "commanded_forward_speed": 1.0,
+      "commanded_radians_per_second": 0.0
+    },
+    {
+      "elapsed_seconds": 4.100460502000033,
+      "horizontal_position": 3.017838954925537,
+      "vertical_position": 0.11156702041625977,
+      "heading_degrees": 84.95999908573658,
+      "commanded_forward_speed": 1.0,
+      "commanded_radians_per_second": 0.0
+    },
+    {
+      "elapsed_seconds": 4.120796043999917,
+      "horizontal_position": 3.01924467086792,
+      "vertical_position": 0.12750530242919922,
+      "heading_degrees": 84.95999908573658,
+      "commanded_forward_speed": 1.0,
+      "commanded_radians_per_second": 0.0
+    },
+    {
+      "elapsed_seconds": 4.140201168999965,
+      "horizontal_position": 3.0206503868103027,
+      "vertical_position": 0.14344310760498047,
+      "heading_degrees": 84.95999908573658,
+      "commanded_forward_speed": 1.0,
+      "commanded_radians_per_second": 0.0
+    },
+    {
+      "elapsed_seconds": 4.160425294000106,
+      "horizontal_position": 3.0220561027526855,
+      "vertical_position": 0.15938138961791992,
+      "heading_degrees": 84.95999908573658,
+      "commanded_forward_speed": 1.0,
+      "commanded_radians_per_second": 0.0
+    },
+    {
+      "elapsed_seconds": 4.18021150200002,
+      "horizontal_position": 3.024867534637451,
+      "vertical_position": 0.19125747680664062,
+      "heading_degrees": 84.95999908573658,
+      "commanded_forward_speed": 1.0,
+      "commanded_radians_per_second": 0.0
+    },
+    {
+      "elapsed_seconds": 4.200115418999985,
+      "horizontal_position": 3.026273250579834,
+      "vertical_position": 0.20719575881958008,
+      "heading_degrees": 84.95999908573658,
+      "commanded_forward_speed": 1.0,
+      "commanded_radians_per_second": 0.0
+    },
+    {
+      "elapsed_seconds": 4.2200948350000544,
+      "horizontal_position": 3.027678966522217,
+      "vertical_position": 0.22313404083251953,
+      "heading_degrees": 84.95999908573658,
+      "commanded_forward_speed": 1.0,
+      "commanded_radians_per_second": 0.0
+    },
+    {
+      "elapsed_seconds": 4.240067126999975,
+      "horizontal_position": 3.0290846824645996,
+      "vertical_position": 0.23907184600830078,
+      "heading_degrees": 84.95999908573658,
+      "commanded_forward_speed": 1.0,
+      "commanded_radians_per_second": 0.0
+    },
+    {
+      "elapsed_seconds": 4.260035794000032,
+      "horizontal_position": 3.031895160675049,
+      "vertical_position": 0.2709484100341797,
+      "heading_degrees": 84.95999908573658,
+      "commanded_forward_speed": 1.0,
+      "commanded_radians_per_second": 0.0
+    },
+    {
+      "elapsed_seconds": 4.281008793999945,
+      "horizontal_position": 3.0333008766174316,
+      "vertical_position": 0.28688669204711914,
+      "heading_degrees": 84.95999908573658,
+      "commanded_forward_speed": 1.0,
+      "commanded_radians_per_second": 0.0
+    },
+    {
+      "elapsed_seconds": 4.302951710000116,
+      "horizontal_position": 3.0347065925598145,
+      "vertical_position": 0.3028244972229004,
+      "heading_degrees": 84.95999908573658,
+      "commanded_forward_speed": 1.0,
+      "commanded_radians_per_second": 0.0
+    },
+    {
+      "elapsed_seconds": 4.320769585000107,
+      "horizontal_position": 3.0361123085021973,
+      "vertical_position": 0.31876277923583984,
+      "heading_degrees": 84.95999908573658,
+      "commanded_forward_speed": 1.0,
+      "commanded_radians_per_second": 0.0
+    },
+    {
+      "elapsed_seconds": 4.340272751999919,
+      "horizontal_position": 3.038923740386963,
+      "vertical_position": 0.35063886642456055,
+      "heading_degrees": 84.95999908573658,
+      "commanded_forward_speed": 1.0,
+      "commanded_radians_per_second": 0.0
+    },
+    {
+      "elapsed_seconds": 4.361125793999918,
+      "horizontal_position": 3.0403294563293457,
+      "vertical_position": 0.3665771484375,
+      "heading_degrees": 84.95999908573658,
+      "commanded_forward_speed": 1.0,
+      "commanded_radians_per_second": 0.0
+    },
+    {
+      "elapsed_seconds": 4.380114501999969,
+      "horizontal_position": 3.0417351722717285,
+      "vertical_position": 0.38251543045043945,
+      "heading_degrees": 84.95999908573658,
+      "commanded_forward_speed": 1.0,
+      "commanded_radians_per_second": 0.0
+    },
+    {
+      "elapsed_seconds": 4.401530085000104,
+      "horizontal_position": 3.0431408882141113,
+      "vertical_position": 0.3984532356262207,
+      "heading_degrees": 84.95999908573658,
+      "commanded_forward_speed": 1.0,
+      "commanded_radians_per_second": 0.0
+    },
+    {
+      "elapsed_seconds": 4.420231543999989,
+      "horizontal_position": 3.0459513664245605,
+      "vertical_position": 0.4303297996520996,
+      "heading_degrees": 84.95999908573658,
+      "commanded_forward_speed": 1.0,
+      "commanded_radians_per_second": 0.0
+    },
+    {
+      "elapsed_seconds": 4.440867210000079,
+      "horizontal_position": 3.0473570823669434,
+      "vertical_position": 0.44626808166503906,
+      "heading_degrees": 84.95999908573658,
+      "commanded_forward_speed": 1.0,
+      "commanded_radians_per_second": 0.0
+    },
+    {
+      "elapsed_seconds": 4.459957877000079,
+      "horizontal_position": 3.048762798309326,
+      "vertical_position": 0.4622058868408203,
+      "heading_degrees": 84.95999908573658,
+      "commanded_forward_speed": 1.0,
+      "commanded_radians_per_second": 0.0
+    },
+    {
+      "elapsed_seconds": 4.4851227100000415,
+      "horizontal_position": 3.050168514251709,
+      "vertical_position": 0.47814416885375977,
+      "heading_degrees": 84.95999908573658,
+      "commanded_forward_speed": 1.0,
+      "commanded_radians_per_second": 0.0
+    },
+    {
+      "elapsed_seconds": 4.499982459999956,
+      "horizontal_position": 3.0529799461364746,
+      "vertical_position": 0.5100202560424805,
+      "heading_degrees": 84.95999908573658,
+      "commanded_forward_speed": 1.0,
+      "commanded_radians_per_second": 0.0
+    },
+    {
+      "elapsed_seconds": 4.521680710000055,
+      "horizontal_position": 3.0543856620788574,
+      "vertical_position": 0.5259585380554199,
+      "heading_degrees": 84.95999908573658,
+      "commanded_forward_speed": 1.0,
+      "commanded_radians_per_second": 0.0
+    },
+    {
+      "elapsed_seconds": 4.540698085000031,
+      "horizontal_position": 3.0557913780212402,
+      "vertical_position": 0.5418968200683594,
+      "heading_degrees": 84.95999908573658,
+      "commanded_forward_speed": 1.0,
+      "commanded_radians_per_second": 0.0
+    },
+    {
+      "elapsed_seconds": 4.560589876999984,
+      "horizontal_position": 3.057197093963623,
+      "vertical_position": 0.5578346252441406,
+      "heading_degrees": 84.95999908573658,
+      "commanded_forward_speed": 1.0,
+      "commanded_radians_per_second": 0.0
+    },
+    {
+      "elapsed_seconds": 4.580016376999993,
+      "horizontal_position": 3.0600075721740723,
+      "vertical_position": 0.5897111892700195,
+      "heading_degrees": 84.95999908573658,
+      "commanded_forward_speed": 1.0,
+      "commanded_radians_per_second": 0.0
+    },
+    {
+      "elapsed_seconds": 4.6004991689999315,
+      "horizontal_position": 3.061413288116455,
+      "vertical_position": 0.605649471282959,
+      "heading_degrees": 84.95999908573658,
+      "commanded_forward_speed": 1.0,
+      "commanded_radians_per_second": 0.0
+    },
+    {
+      "elapsed_seconds": 4.620321669000077,
+      "horizontal_position": 3.062819004058838,
+      "vertical_position": 0.6215872764587402,
+      "heading_degrees": 84.95999908573658,
+      "commanded_forward_speed": 1.0,
+      "commanded_radians_per_second": 0.0
+    },
+    {
+      "elapsed_seconds": 4.640105460000086,
+      "horizontal_position": 3.0642247200012207,
+      "vertical_position": 0.6375255584716797,
+      "heading_degrees": 84.95999908573658,
+      "commanded_forward_speed": 1.0,
+      "commanded_radians_per_second": 0.0
+    },
+    {
+      "elapsed_seconds": 4.660811877000015,
+      "horizontal_position": 3.0670361518859863,
+      "vertical_position": 0.6694016456604004,
+      "heading_degrees": 84.95999908573658,
+      "commanded_forward_speed": 1.0,
+      "commanded_radians_per_second": 0.0
+    },
+    {
+      "elapsed_seconds": 4.6799985019999895,
+      "horizontal_position": 3.068441867828369,
+      "vertical_position": 0.6853399276733398,
+      "heading_degrees": 84.95999908573658,
+      "commanded_forward_speed": 1.0,
+      "commanded_radians_per_second": 0.0
+    },
+    {
+      "elapsed_seconds": 4.700907419000032,
+      "horizontal_position": 3.069847583770752,
+      "vertical_position": 0.7012782096862793,
+      "heading_degrees": 84.95999908573658,
+      "commanded_forward_speed": 1.0,
+      "commanded_radians_per_second": 0.0
+    },
+    {
+      "elapsed_seconds": 4.720018252000045,
+      "horizontal_position": 3.0712532997131348,
+      "vertical_position": 0.7172160148620605,
+      "heading_degrees": 84.95999908573658,
+      "commanded_forward_speed": 1.0,
+      "commanded_radians_per_second": 0.0
+    },
+    {
+      "elapsed_seconds": 4.740031836000071,
+      "horizontal_position": 3.074063777923584,
+      "vertical_position": 0.7490925788879395,
+      "heading_degrees": 84.95999908573658,
+      "commanded_forward_speed": 1.0,
+      "commanded_radians_per_second": 0.0
+    },
+    {
+      "elapsed_seconds": 4.760257419000027,
+      "horizontal_position": 3.075469493865967,
+      "vertical_position": 0.7650303840637207,
+      "heading_degrees": 84.95999908573658,
+      "commanded_forward_speed": 1.0,
+      "commanded_radians_per_second": 0.0
+    },
+    {
+      "elapsed_seconds": 4.780181669000058,
+      "horizontal_position": 3.0768752098083496,
+      "vertical_position": 0.7809686660766602,
+      "heading_degrees": 84.95999908573658,
+      "commanded_forward_speed": 1.0,
+      "commanded_radians_per_second": 0.0
+    },
+    {
+      "elapsed_seconds": 4.800919711000006,
+      "horizontal_position": 3.0782809257507324,
+      "vertical_position": 0.7969069480895996,
+      "heading_degrees": 84.95999908573658,
+      "commanded_forward_speed": 1.0,
+      "commanded_radians_per_second": 0.0
+    },
+    {
+      "elapsed_seconds": 4.820037294000031,
+      "horizontal_position": 3.081092357635498,
+      "vertical_position": 0.8287830352783203,
+      "heading_degrees": 84.95999908573658,
+      "commanded_forward_speed": 1.0,
+      "commanded_radians_per_second": 0.0
+    },
+    {
+      "elapsed_seconds": 4.840366085999904,
+      "horizontal_position": 3.082498073577881,
+      "vertical_position": 0.8447213172912598,
+      "heading_degrees": 84.95999908573658,
+      "commanded_forward_speed": 1.0,
+      "commanded_radians_per_second": 0.0
+    },
+    {
+      "elapsed_seconds": 4.860022418999961,
+      "horizontal_position": 3.0839037895202637,
+      "vertical_position": 0.8606595993041992,
+      "heading_degrees": 84.95999908573658,
+      "commanded_forward_speed": 1.0,
+      "commanded_radians_per_second": 0.0
+    },
+    {
+      "elapsed_seconds": 4.879981211000086,
+      "horizontal_position": 3.0853095054626465,
+      "vertical_position": 0.8765974044799805,
+      "heading_degrees": 84.95999908573658,
+      "commanded_forward_speed": 1.0,
+      "commanded_radians_per_second": 0.0
+    },
+    {
+      "elapsed_seconds": 4.900763127000118,
+      "horizontal_position": 3.0881199836730957,
+      "vertical_position": 0.9084739685058594,
+      "heading_degrees": 84.95999908573658,
+      "commanded_forward_speed": 1.0,
+      "commanded_radians_per_second": 0.0
+    },
+    {
+      "elapsed_seconds": 4.91997187700008,
+      "horizontal_position": 3.0895256996154785,
+      "vertical_position": 0.9244117736816406,
+      "heading_degrees": 84.95999908573658,
+      "commanded_forward_speed": 1.0,
+      "commanded_radians_per_second": 0.0
+    },
+    {
+      "elapsed_seconds": 4.942023627000026,
+      "horizontal_position": 3.0909314155578613,
+      "vertical_position": 0.9403500556945801,
+      "heading_degrees": 84.95999908573658,
+      "commanded_forward_speed": 1.0,
+      "commanded_radians_per_second": 0.0
+    },
+    {
+      "elapsed_seconds": 4.960052669000106,
+      "horizontal_position": 3.092337131500244,
+      "vertical_position": 0.9562883377075195,
+      "heading_degrees": 84.95999908573658,
+      "commanded_forward_speed": 1.0,
+      "commanded_radians_per_second": 0.0
+    },
+    {
+      "elapsed_seconds": 4.980573919000108,
+      "horizontal_position": 3.0951485633850098,
+      "vertical_position": 0.9881644248962402,
+      "heading_degrees": 84.95999908573658,
+      "commanded_forward_speed": 1.0,
+      "commanded_radians_per_second": 0.0
+    },
+    {
+      "elapsed_seconds": 5.000689126999987,
+      "horizontal_position": 3.0965542793273926,
+      "vertical_position": 1.0041027069091797,
+      "heading_degrees": 84.95999908573658,
+      "commanded_forward_speed": 1.0,
+      "commanded_radians_per_second": 0.0
+    },
+    {
+      "elapsed_seconds": 5.020524418999912,
+      "horizontal_position": 3.0979599952697754,
+      "vertical_position": 1.0200409889221191,
+      "heading_degrees": 84.95999908573658,
+      "commanded_forward_speed": 1.0,
+      "commanded_radians_per_second": 0.0
+    },
+    {
+      "elapsed_seconds": 5.0401868769999965,
+      "horizontal_position": 3.099365711212158,
+      "vertical_position": 1.0359787940979004,
+      "heading_degrees": 84.95999908573658,
+      "commanded_forward_speed": 1.0,
+      "commanded_radians_per_second": 0.0
+    },
+    {
+      "elapsed_seconds": 5.060000961000014,
+      "horizontal_position": 3.1021761894226074,
+      "vertical_position": 1.0678553581237793,
+      "heading_degrees": 84.95999908573658,
+      "commanded_forward_speed": 1.0,
+      "commanded_radians_per_second": 0.0
+    },
+    {
+      "elapsed_seconds": 5.079982336000057,
+      "horizontal_position": 3.1035819053649902,
+      "vertical_position": 1.0837931632995605,
+      "heading_degrees": 84.95999908573658,
+      "commanded_forward_speed": 1.0,
+      "commanded_radians_per_second": 0.0
+    },
+    {
+      "elapsed_seconds": 5.100449877000074,
+      "horizontal_position": 3.104987621307373,
+      "vertical_position": 1.0997314453125,
+      "heading_degrees": 84.95999908573658,
+      "commanded_forward_speed": 1.0,
+      "commanded_radians_per_second": 0.0
+    },
+    {
+      "elapsed_seconds": 5.120475793999958,
+      "horizontal_position": 3.106393337249756,
+      "vertical_position": 1.1156697273254395,
+      "heading_degrees": 84.95999908573658,
+      "commanded_forward_speed": 1.0,
+      "commanded_radians_per_second": 0.0
+    },
+    {
+      "elapsed_seconds": 5.140348126999925,
+      "horizontal_position": 3.1092047691345215,
+      "vertical_position": 1.1475458145141602,
+      "heading_degrees": 84.95999908573658,
+      "commanded_forward_speed": 1.0,
+      "commanded_radians_per_second": 0.0
+    },
+    {
+      "elapsed_seconds": 5.163512251999919,
+      "horizontal_position": 3.1106104850769043,
+      "vertical_position": 1.1634840965270996,
+      "heading_degrees": 84.95999908573658,
+      "commanded_forward_speed": 1.0,
+      "commanded_radians_per_second": 0.0
+    },
+    {
+      "elapsed_seconds": 5.1804117520000545,
+      "horizontal_position": 3.112016201019287,
+      "vertical_position": 1.179422378540039,
+      "heading_degrees": 84.95999908573658,
+      "commanded_forward_speed": 1.0,
+      "commanded_radians_per_second": 0.0
+    },
+    {
+      "elapsed_seconds": 5.200797961000035,
+      "horizontal_position": 3.1134209632873535,
+      "vertical_position": 1.1953601837158203,
+      "heading_degrees": 84.95999908573658,
+      "commanded_forward_speed": 1.0,
+      "commanded_radians_per_second": 0.0
+    },
+    {
+      "elapsed_seconds": 5.220206751999967,
+      "horizontal_position": 3.116232395172119,
+      "vertical_position": 1.2272367477416992,
+      "heading_degrees": 84.95999908573658,
+      "commanded_forward_speed": 1.0,
+      "commanded_radians_per_second": 0.0
+    },
+    {
+      "elapsed_seconds": 5.24039079399995,
+      "horizontal_position": 3.117638111114502,
+      "vertical_position": 1.2431745529174805,
+      "heading_degrees": 84.95999908573658,
+      "commanded_forward_speed": 1.0,
+      "commanded_radians_per_second": 0.0
+    },
+    {
+      "elapsed_seconds": 5.260464001999935,
+      "horizontal_position": 3.1190438270568848,
+      "vertical_position": 1.25911283493042,
+      "heading_degrees": 84.95999908573658,
+      "commanded_forward_speed": 1.0,
+      "commanded_radians_per_second": 0.0
+    },
+    {
+      "elapsed_seconds": 5.280723794000096,
+      "horizontal_position": 3.1204495429992676,
+      "vertical_position": 1.2750511169433594,
+      "heading_degrees": 84.95999908573658,
+      "commanded_forward_speed": 1.0,
+      "commanded_radians_per_second": 0.0
+    },
+    {
+      "elapsed_seconds": 5.300247251999963,
+      "horizontal_position": 3.123260974884033,
+      "vertical_position": 1.30692720413208,
+      "heading_degrees": 84.95999908573658,
+      "commanded_forward_speed": 1.0,
+      "commanded_radians_per_second": 0.0
+    },
+    {
+      "elapsed_seconds": 5.321021085999973,
+      "horizontal_position": 3.124666690826416,
+      "vertical_position": 1.3228654861450195,
+      "heading_degrees": 84.95999908573658,
+      "commanded_forward_speed": 1.0,
+      "commanded_radians_per_second": 0.0
+    },
+    {
+      "elapsed_seconds": 5.340439211000103,
+      "horizontal_position": 3.126072406768799,
+      "vertical_position": 1.338803768157959,
+      "heading_degrees": 84.95999908573658,
+      "commanded_forward_speed": 1.0,
+      "commanded_radians_per_second": 0.0
+    },
+    {
+      "elapsed_seconds": 5.360162586000115,
+      "horizontal_position": 3.1274771690368652,
+      "vertical_position": 1.3547415733337402,
+      "heading_degrees": 84.95999908573658,
+      "commanded_forward_speed": 1.0,
+      "commanded_radians_per_second": 0.0
+    },
+    {
+      "elapsed_seconds": 5.380098460999989,
+      "horizontal_position": 3.130288600921631,
+      "vertical_position": 1.3866181373596191,
+      "heading_degrees": 84.95999908573658,
+      "commanded_forward_speed": 1.0,
+      "commanded_radians_per_second": 0.0
+    },
+    {
+      "elapsed_seconds": 5.4000364609999,
+      "horizontal_position": 3.1316943168640137,
+      "vertical_position": 1.4025559425354004,
+      "heading_degrees": 84.95999908573658,
+      "commanded_forward_speed": 1.0,
+      "commanded_radians_per_second": 0.0
+    },
+    {
+      "elapsed_seconds": 5.420272044000058,
+      "horizontal_position": 3.1331000328063965,
+      "vertical_position": 1.4184942245483398,
+      "heading_degrees": 84.95999908573658,
+      "commanded_forward_speed": 1.0,
+      "commanded_radians_per_second": 0.0
+    },
+    {
+      "elapsed_seconds": 5.440302836000001,
+      "horizontal_position": 3.1345057487487793,
+      "vertical_position": 1.4344325065612793,
+      "heading_degrees": 84.95999908573658,
+      "commanded_forward_speed": 1.0,
+      "commanded_radians_per_second": 0.0
+    },
+    {
+      "elapsed_seconds": 5.4602982110000085,
+      "horizontal_position": 3.137317180633545,
+      "vertical_position": 1.46630859375,
+      "heading_degrees": 84.95999908573658,
+      "commanded_forward_speed": 1.0,
+      "commanded_radians_per_second": 0.0
+    },
+    {
+      "elapsed_seconds": 5.480710878000082,
+      "horizontal_position": 3.1387228965759277,
+      "vertical_position": 1.4822468757629395,
+      "heading_degrees": 84.95999908573658,
+      "commanded_forward_speed": 1.0,
+      "commanded_radians_per_second": 0.0
+    },
+    {
+      "elapsed_seconds": 5.5007198359999165,
+      "horizontal_position": 3.1401286125183105,
+      "vertical_position": 1.498185157775879,
+      "heading_degrees": 84.95999908573658,
+      "commanded_forward_speed": 1.0,
+      "commanded_radians_per_second": 0.0
+    },
+    {
+      "elapsed_seconds": 5.5206037109999215,
+      "horizontal_position": 3.141533374786377,
+      "vertical_position": 1.5141229629516602,
+      "heading_degrees": 84.95999908573658,
+      "commanded_forward_speed": 1.0,
+      "commanded_radians_per_second": 0.0
+    },
+    {
+      "elapsed_seconds": 5.540018669000119,
+      "horizontal_position": 3.1443448066711426,
+      "vertical_position": 1.545999526977539,
+      "heading_degrees": 84.95999908573658,
+      "commanded_forward_speed": 1.0,
+      "commanded_radians_per_second": 0.0
+    },
+    {
+      "elapsed_seconds": 5.560006294000004,
+      "horizontal_position": 3.1457505226135254,
+      "vertical_position": 1.5619373321533203,
+      "heading_degrees": 84.95999908573658,
+      "commanded_forward_speed": 1.0,
+      "commanded_radians_per_second": 0.0
+    },
+    {
+      "elapsed_seconds": 5.580650044000095,
+      "horizontal_position": 3.147156238555908,
+      "vertical_position": 1.5778756141662598,
+      "heading_degrees": 84.95999908573658,
+      "commanded_forward_speed": 1.0,
+      "commanded_radians_per_second": 0.0
+    },
+    {
+      "elapsed_seconds": 5.600102503000016,
+      "horizontal_position": 3.148561954498291,
+      "vertical_position": 1.5938138961791992,
+      "heading_degrees": 84.95999908573658,
+      "commanded_forward_speed": 1.0,
+      "commanded_radians_per_second": 0.0
+    },
+    {
+      "elapsed_seconds": 5.620065044000057,
+      "horizontal_position": 3.1513733863830566,
+      "vertical_position": 1.62568998336792,
+      "heading_degrees": 84.95999908573658,
+      "commanded_forward_speed": 1.0,
+      "commanded_radians_per_second": 0.0
+    },
+    {
+      "elapsed_seconds": 5.640063253000108,
+      "horizontal_position": 3.1527791023254395,
+      "vertical_position": 1.6416282653808594,
+      "heading_degrees": 84.95999908573658,
+      "commanded_forward_speed": 1.0,
+      "commanded_radians_per_second": 0.0
+    },
+    {
+      "elapsed_seconds": 5.660051918999898,
+      "horizontal_position": 3.1541848182678223,
+      "vertical_position": 1.6575665473937988,
+      "heading_degrees": 84.95999908573658,
+      "commanded_forward_speed": 1.0,
+      "commanded_radians_per_second": 0.0
+    },
+    {
+      "elapsed_seconds": 5.682111128000088,
+      "horizontal_position": 3.1555895805358887,
+      "vertical_position": 1.67350435256958,
+      "heading_degrees": 84.95999908573658,
+      "commanded_forward_speed": 1.0,
+      "commanded_radians_per_second": 0.0
+    },
+    {
+      "elapsed_seconds": 5.700179419000051,
+      "horizontal_position": 3.1584010124206543,
+      "vertical_position": 1.705380916595459,
+      "heading_degrees": 84.95999908573658,
+      "commanded_forward_speed": 1.0,
+      "commanded_radians_per_second": 0.0
+    },
+    {
+      "elapsed_seconds": 5.7199764609999875,
+      "horizontal_position": 3.159806728363037,
+      "vertical_position": 1.7213187217712402,
+      "heading_degrees": 84.95999908573658,
+      "commanded_forward_speed": 1.0,
+      "commanded_radians_per_second": 0.0
+    },
+    {
+      "elapsed_seconds": 5.741131543999927,
+      "horizontal_position": 3.16121244430542,
+      "vertical_position": 1.7372570037841797,
+      "heading_degrees": 84.95999908573658,
+      "commanded_forward_speed": 1.0,
+      "commanded_radians_per_second": 0.0
+    },
+    {
+      "elapsed_seconds": 5.760599585999898,
+      "horizontal_position": 3.1626181602478027,
+      "vertical_position": 1.7531952857971191,
+      "heading_degrees": 84.95999908573658,
+      "commanded_forward_speed": 1.0,
+      "commanded_radians_per_second": 0.0
+    },
+    {
+      "elapsed_seconds": 5.779982919000076,
+      "horizontal_position": 3.1654295921325684,
+      "vertical_position": 1.7850713729858398,
+      "heading_degrees": 84.95999908573658,
+      "commanded_forward_speed": 1.0,
+      "commanded_radians_per_second": 0.0
+    },
+    {
+      "elapsed_seconds": 5.799974378000115,
+      "horizontal_position": 3.166835308074951,
+      "vertical_position": 1.8010096549987793,
+      "heading_degrees": 84.95999908573658,
+      "commanded_forward_speed": 1.0,
+      "commanded_radians_per_second": 0.0
+    },
+    {
+      "elapsed_seconds": 5.8202595440000096,
+      "horizontal_position": 3.168241024017334,
+      "vertical_position": 1.8169479370117188,
+      "heading_degrees": 84.95999908573658,
+      "commanded_forward_speed": 1.0,
+      "commanded_radians_per_second": 0.0
+    },
+    {
+      "elapsed_seconds": 5.840492961000109,
+      "horizontal_position": 3.1696457862854004,
+      "vertical_position": 1.8328857421875,
+      "heading_degrees": 84.95999908573658,
+      "commanded_forward_speed": 1.0,
+      "commanded_radians_per_second": 0.0
+    },
+    {
+      "elapsed_seconds": 5.861693753000054,
+      "horizontal_position": 3.172457218170166,
+      "vertical_position": 1.864762306213379,
+      "heading_degrees": 84.95999908573658,
+      "commanded_forward_speed": 1.0,
+      "commanded_radians_per_second": 0.0
+    },
+    {
+      "elapsed_seconds": 5.8800466279999455,
+      "horizontal_position": 3.173862934112549,
+      "vertical_position": 1.8807001113891602,
+      "heading_degrees": 84.95999908573658,
+      "commanded_forward_speed": 1.0,
+      "commanded_radians_per_second": 0.0
+    },
+    {
+      "elapsed_seconds": 5.900814628000035,
+      "horizontal_position": 3.1752686500549316,
+      "vertical_position": 1.8966383934020996,
+      "heading_degrees": 84.95999908573658,
+      "commanded_forward_speed": 1.0,
+      "commanded_radians_per_second": 0.0
+    },
+    {
+      "elapsed_seconds": 5.920118253000055,
+      "horizontal_position": 3.1766743659973145,
+      "vertical_position": 1.912576675415039,
+      "heading_degrees": 84.95999908573658,
+      "commanded_forward_speed": 1.0,
+      "commanded_radians_per_second": 0.0
+    },
+    {
+      "elapsed_seconds": 5.940032127999984,
+      "horizontal_position": 3.17948579788208,
+      "vertical_position": 1.9444527626037598,
+      "heading_degrees": 84.95999908573658,
+      "commanded_forward_speed": 1.0,
+      "commanded_radians_per_second": 0.0
+    },
+    {
+      "elapsed_seconds": 5.960065961000055,
+      "horizontal_position": 3.180891513824463,
+      "vertical_position": 1.9603910446166992,
+      "heading_degrees": 84.95999908573658,
+      "commanded_forward_speed": 1.0,
+      "commanded_radians_per_second": 0.0
+    },
+    {
+      "elapsed_seconds": 5.980248377999942,
+      "horizontal_position": 3.1822972297668457,
+      "vertical_position": 1.9763288497924805,
+      "heading_degrees": 84.95999908573658,
+      "commanded_forward_speed": 1.0,
+      "commanded_radians_per_second": 0.0
+    },
+    {
+      "elapsed_seconds": 6.000028835999956,
+      "horizontal_position": 3.183701992034912,
+      "vertical_position": 1.99226713180542,
+      "heading_degrees": 84.95999908573658,
+      "commanded_forward_speed": 0.0,
+      "commanded_radians_per_second": 0.0
+    },
+    {
+      "elapsed_seconds": 6.020040168999913,
+      "horizontal_position": 3.185107707977295,
+      "vertical_position": 2.0082054138183594,
+      "heading_degrees": 84.95999908573658,
+      "commanded_forward_speed": 0.0,
+      "commanded_radians_per_second": 0.0
+    },
+    {
+      "elapsed_seconds": 6.040107919000093,
+      "horizontal_position": 3.185107707977295,
+      "vertical_position": 2.0082054138183594,
+      "heading_degrees": 84.95999908573658,
+      "commanded_forward_speed": 0.0,
+      "commanded_radians_per_second": 0.0
+    },
+    {
+      "elapsed_seconds": 6.0602389610000955,
+      "horizontal_position": 3.185107707977295,
+      "vertical_position": 2.0082054138183594,
+      "heading_degrees": 84.95999908573658,
+      "commanded_forward_speed": 0.0,
+      "commanded_radians_per_second": 0.0
+    },
+    {
+      "elapsed_seconds": 6.081453378000106,
+      "horizontal_position": 3.185107707977295,
+      "vertical_position": 2.0082054138183594,
+      "heading_degrees": 84.95999908573658,
+      "commanded_forward_speed": 0.0,
+      "commanded_radians_per_second": 0.0
+    },
+    {
+      "elapsed_seconds": 6.100003502999925,
+      "horizontal_position": 3.185107707977295,
+      "vertical_position": 2.0082054138183594,
+      "heading_degrees": 84.95999908573658,
+      "commanded_forward_speed": 0.0,
+      "commanded_radians_per_second": 0.0
+    },
+    {
+      "elapsed_seconds": 6.12003492000008,
+      "horizontal_position": 3.185107707977295,
+      "vertical_position": 2.0082054138183594,
+      "heading_degrees": 84.95999908573658,
+      "commanded_forward_speed": 0.0,
+      "commanded_radians_per_second": 0.0
+    },
+    {
+      "elapsed_seconds": 6.140522919999967,
+      "horizontal_position": 3.185107707977295,
+      "vertical_position": 2.0082054138183594,
+      "heading_degrees": 84.95999908573658,
+      "commanded_forward_speed": 0.0,
+      "commanded_radians_per_second": 0.0
+    },
+    {
+      "elapsed_seconds": 6.161480710999967,
+      "horizontal_position": 3.185107707977295,
+      "vertical_position": 2.0082054138183594,
+      "heading_degrees": 84.95999908573658,
+      "commanded_forward_speed": 0.0,
+      "commanded_radians_per_second": 0.0
+    },
+    {
+      "elapsed_seconds": 6.1800692110000455,
+      "horizontal_position": 3.185107707977295,
+      "vertical_position": 2.0082054138183594,
+      "heading_degrees": 84.95999908573658,
+      "commanded_forward_speed": 0.0,
+      "commanded_radians_per_second": 0.0
+    },
+    {
+      "elapsed_seconds": 6.200204669999948,
+      "horizontal_position": 3.185107707977295,
+      "vertical_position": 2.0082054138183594,
+      "heading_degrees": 84.95999908573658,
+      "commanded_forward_speed": 0.0,
+      "commanded_radians_per_second": 0.0
+    },
+    {
+      "elapsed_seconds": 6.219999378000011,
+      "horizontal_position": 3.185107707977295,
+      "vertical_position": 2.0082054138183594,
+      "heading_degrees": 84.95999908573658,
+      "commanded_forward_speed": 0.0,
+      "commanded_radians_per_second": 0.0
+    },
+    {
+      "elapsed_seconds": 6.240099545000021,
+      "horizontal_position": 3.185107707977295,
+      "vertical_position": 2.0082054138183594,
+      "heading_degrees": 84.95999908573658,
+      "commanded_forward_speed": 0.0,
+      "commanded_radians_per_second": 0.0
+    },
+    {
+      "elapsed_seconds": 6.2600662530001046,
+      "horizontal_position": 3.185107707977295,
+      "vertical_position": 2.0082054138183594,
+      "heading_degrees": 84.95999908573658,
+      "commanded_forward_speed": 0.0,
+      "commanded_radians_per_second": 0.0
+    },
+    {
+      "elapsed_seconds": 6.2804404200001045,
+      "horizontal_position": 3.185107707977295,
+      "vertical_position": 2.0082054138183594,
+      "heading_degrees": 84.95999908573658,
+      "commanded_forward_speed": 0.0,
+      "commanded_radians_per_second": 0.0
+    },
+    {
+      "elapsed_seconds": 6.300127920000023,
+      "horizontal_position": 3.185107707977295,
+      "vertical_position": 2.0082054138183594,
+      "heading_degrees": 84.95999908573658,
+      "commanded_forward_speed": 0.0,
+      "commanded_radians_per_second": 0.0
+    },
+    {
+      "elapsed_seconds": 6.320139670000117,
+      "horizontal_position": 3.185107707977295,
+      "vertical_position": 2.0082054138183594,
+      "heading_degrees": 84.95999908573658,
+      "commanded_forward_speed": 0.0,
+      "commanded_radians_per_second": 0.0
+    },
+    {
+      "elapsed_seconds": 6.34005146100003,
+      "horizontal_position": 3.185107707977295,
+      "vertical_position": 2.0082054138183594,
+      "heading_degrees": 84.95999908573658,
+      "commanded_forward_speed": 0.0,
+      "commanded_radians_per_second": 0.0
+    },
+    {
+      "elapsed_seconds": 6.360011794999991,
+      "horizontal_position": 3.185107707977295,
+      "vertical_position": 2.0082054138183594,
+      "heading_degrees": 84.95999908573658,
+      "commanded_forward_speed": 0.0,
+      "commanded_radians_per_second": 0.0
+    },
+    {
+      "elapsed_seconds": 6.380172752999897,
+      "horizontal_position": 3.185107707977295,
+      "vertical_position": 2.0082054138183594,
+      "heading_degrees": 84.95999908573658,
+      "commanded_forward_speed": 0.0,
+      "commanded_radians_per_second": 0.0
+    },
+    {
+      "elapsed_seconds": 6.400566086000026,
+      "horizontal_position": 3.185107707977295,
+      "vertical_position": 2.0082054138183594,
+      "heading_degrees": 84.95999908573658,
+      "commanded_forward_speed": 0.0,
+      "commanded_radians_per_second": 0.0
+    },
+    {
+      "elapsed_seconds": 6.420124170000008,
+      "horizontal_position": 3.185107707977295,
+      "vertical_position": 2.0082054138183594,
+      "heading_degrees": 84.95999908573658,
+      "commanded_forward_speed": 0.0,
+      "commanded_radians_per_second": 0.0
+    },
+    {
+      "elapsed_seconds": 6.4403583359999175,
+      "horizontal_position": 3.185107707977295,
+      "vertical_position": 2.0082054138183594,
+      "heading_degrees": 84.95999908573658,
+      "commanded_forward_speed": 0.0,
+      "commanded_radians_per_second": 0.0
+    },
+    {
+      "elapsed_seconds": 6.4608200860000125,
+      "horizontal_position": 3.185107707977295,
+      "vertical_position": 2.0082054138183594,
+      "heading_degrees": 84.95999908573658,
+      "commanded_forward_speed": 0.0,
+      "commanded_radians_per_second": 0.0
+    },
+    {
+      "elapsed_seconds": 6.480309128000044,
+      "horizontal_position": 3.185107707977295,
+      "vertical_position": 2.0082054138183594,
+      "heading_degrees": 84.95999908573658,
+      "commanded_forward_speed": 0.0,
+      "commanded_radians_per_second": 0.0
+    },
+    {
+      "elapsed_seconds": 6.500879295000004,
+      "horizontal_position": 3.185107707977295,
+      "vertical_position": 2.0082054138183594,
+      "heading_degrees": 84.95999908573658,
+      "commanded_forward_speed": 0.0,
+      "commanded_radians_per_second": 0.0
+    }
+  ],
+  "report": {
+    "speeds": {
+      "linear_speed": {
+        "unit": "m/s",
+        "expected": 1,
+        "commanded_peak": 1.0,
+        "measured_peak": null,
+        "stable_samples": 0,
+        "measured_mean": null,
+        "maximum_error": null,
+        "tolerance": 0.02,
+        "verdict": "INCOMPLETE"
+      },
+      "angular_speed": {
+        "unit": "°/s",
+        "expected": 90,
+        "commanded_peak": 90.0,
+        "measured_peak": null,
+        "stable_samples": 0,
+        "measured_mean": null,
+        "maximum_error": null,
+        "tolerance": 1.8,
+        "verdict": "INCOMPLETE"
+      }
+    },
+    "position_tolerance": 0.15,
+    "heading_tolerance_degrees": 3,
+    "checkpoints": [
+      {
+        "name": "직진",
+        "sample_seconds": 3.0000572100000227,
+        "position_error": 0.007999897003173828,
+        "heading_error_degrees": 0.0,
+        "verdict": "PASS"
+      },
+      {
+        "name": "회전",
+        "sample_seconds": 4.000864544000024,
+        "position_error": 0.007999897003173828,
+        "heading_error_degrees": 5.04000091426343,
+        "verdict": "FAIL"
+      },
+      {
+        "name": "도착",
+        "sample_seconds": 6.500879295000004,
+        "position_error": 0.1852894826171686,
+        "heading_error_degrees": 5.04000091426343,
+        "verdict": "FAIL"
+      }
+    ]
+  }
+}

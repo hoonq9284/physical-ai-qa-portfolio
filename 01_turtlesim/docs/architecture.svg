@@ -1,0 +1,116 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1400" height="916" viewBox="0 0 1400 916" role="img" aria-labelledby="title desc" lang="ko">
+  <title id="title">가상 서빙 로봇 주행 검증</title>
+  <desc id="desc">웹 브라우저와 자동 검증 프로그램이 Nginx를 통해 주행을 요청한다. 제어 노드는 속도를 발행하고 Turtlesim에서 자세를 수신한다. 브라우저는 상태를 조회해 경로를 그린다. 제어 노드와 자동 검증 프로그램은 같은 판정 함수를 사용한다.</desc>
+  <defs>
+    <style>
+      text { font-family: "Pretendard","Apple SD Gothic Neo","Malgun Gothic","Noto Sans CJK KR",sans-serif; font-size:24px; text-anchor:middle; fill:#34445e }
+      .title { font-size:29px; font-weight:700; fill:#20232b }
+      .group { font-size:25px; font-weight:700 }
+      .name { font-family:"SFMono-Regular",Consolas,"Liberation Mono",monospace; font-size:22px; font-weight:600 }
+      .hint { font-size:21px; fill:#506077 }
+      .blue { fill:#3832b2 } .orange { fill:#bb450d } .green { fill:#006d52 }
+      .wire { fill:none; stroke-width:3.5; stroke-linejoin:round }
+      .number { font:700 21px Arial,sans-serif; fill:white }
+      .label { font-size:22px; font-weight:600 }
+    </style>
+    <marker id="send" markerWidth="5" markerHeight="5" refX="4.7" refY="2.5" orient="auto-start-reverse"><path d="M0 0 5 2.5 0 5Z" fill="#5451da"/></marker>
+    <marker id="receive" markerWidth="5" markerHeight="5" refX="4.7" refY="2.5" orient="auto-start-reverse"><path d="M0 0 5 2.5 0 5Z" fill="#516279"/></marker>
+    <marker id="robot" markerWidth="5" markerHeight="5" refX="4.7" refY="2.5" orient="auto-start-reverse"><path d="M0 0 5 2.5 0 5Z" fill="#eb562d"/></marker>
+    <marker id="result" markerWidth="5" markerHeight="5" refX="4.7" refY="2.5" orient="auto-start-reverse"><path d="M0 0 5 2.5 0 5Z" fill="#00976b"/></marker>
+  </defs>
+  <rect width="1400" height="916" fill="white"/>
+
+  <!-- 두 입력 경로 모두 웹 서버를 통과한다. -->
+  <g>
+    <rect x="26" y="28" width="320" height="285" rx="20" fill="#f2f3f6"/>
+    <text x="186" y="83" class="title">웹 브라우저</text>
+    <text x="186" y="135" class="name">controls.js</text>
+    <text x="186" y="168" class="hint">매장 배치 · 목표 선택 · 주행</text>
+    <path d="M68 194H304" stroke="#d6dbe3" stroke-width="2"/>
+    <text x="186" y="238" class="name">trajectory.js</text>
+    <text x="186" y="271" class="hint">목표 경로 · 수신 위치 비교</text>
+    <rect x="26" y="397" width="320" height="275" rx="20" fill="#f2f3f6"/>
+    <text x="186" y="451" class="title">터미널</text>
+    <text x="186" y="505" class="name">automation/run.sh</text>
+    <text x="186" y="542" class="hint">--live</text>
+    <path d="M186 557V585" class="wire" stroke="#516279" marker-end="url(#receive)"/>
+    <text x="186" y="615" class="name">check.py</text>
+    <text x="186" y="649" class="hint">반복 실행 · 기록 재검증</text>
+  </g>
+
+  <!-- 같은 Docker 네트워크에 있는 웹 서버와 제어 프로그램은 별도 컨테이너다. -->
+  <rect x="473" y="28" width="446" height="644" rx="20" fill="#eef1ff" stroke="#9ba6ff" stroke-dasharray="14 8" stroke-width="2.5"/>
+  <text x="696" y="73" class="group blue">Docker · 웹 서버와 주행 제어</text>
+  <rect x="496" y="100" width="400" height="181" rx="15" fill="white" stroke="#655eff" stroke-width="2.5"/>
+  <text x="696" y="146" class="title blue">dashboard · Nginx</text>
+  <text x="696" y="189" class="name">default.conf</text>
+  <text x="696" y="229" class="hint">화면 파일 제공 · 웹 요청 전달</text>
+  <text x="696" y="258" class="hint">127.0.0.1:8766</text>
+  <rect x="496" y="396" width="400" height="253" rx="15" fill="white" stroke="#655eff" stroke-width="2.5"/>
+  <text x="696" y="438" class="title blue">controller</text>
+  <text x="696" y="478" class="name">web_interface.py</text>
+  <text x="696" y="510" class="hint">경로 요청 · 명령 · 상태 조회</text>
+  <path d="M534 531H858" stroke="#d8dcfb" stroke-width="2"/>
+  <text x="696" y="571" class="name">controller.py + navigation.py</text>
+  <text x="696" y="607" class="hint">경로 추종 · 속도 제어</text>
+  <text x="696" y="634" class="hint">/motion_controller</text>
+
+  <!-- 가상 서빙 로봇은 속도 명령을 구독하고 위치와 방향을 발행한다. -->
+  <rect x="1035" y="28" width="339" height="644" rx="20" fill="#fff7ed" stroke="#ff923e" stroke-dasharray="14 8" stroke-width="2.5"/>
+  <text x="1204" y="73" class="group orange">Docker · Turtlesim</text>
+  <rect x="1056" y="100" width="297" height="181" rx="15" fill="white" stroke="#ffb46e" stroke-width="2"/>
+  <text x="1204" y="146" class="title orange">가상 서빙 로봇</text>
+  <text x="1204" y="189" class="name">/turtlesim</text>
+  <text x="1204" y="229" class="hint">속도에 따라 이동한 뒤</text>
+  <text x="1204" y="258" class="hint">위치와 방향 갱신</text>
+  <text x="1204" y="352" class="group orange">ROS 2 통신</text>
+  <rect x="1056" y="396" width="297" height="75" rx="12" fill="white" stroke="#ffb46e" stroke-width="2"/>
+  <text x="1204" y="426" class="name">/turtle1/cmd_vel</text>
+  <text x="1204" y="456" class="hint">토픽 · 속도 명령 구독</text>
+  <rect x="1056" y="485" width="297" height="75" rx="12" fill="white" stroke="#ffb46e" stroke-width="2"/>
+  <text x="1204" y="515" class="name">/turtle1/pose</text>
+  <text x="1204" y="545" class="hint">토픽 · 위치와 방향 발행</text>
+  <rect x="1056" y="574" width="297" height="75" rx="12" fill="white" stroke="#ffb46e" stroke-width="2"/>
+  <text x="1204" y="604" class="name">/reset</text>
+  <text x="1204" y="634" class="hint">초기화 요청과 응답</text>
+
+  <!-- 실선은 명령과 상태의 경로, 점선은 터미널에서 같은 서버를 사용하는 경로다. -->
+  <g class="wire">
+    <path d="M346 154H495" stroke="#5451da" marker-end="url(#send)"/>
+    <path d="M496 233H347" stroke="#516279" marker-end="url(#receive)"/>
+    <path d="M347 466H411V264H495" stroke="#5451da" stroke-dasharray="8 6" marker-start="url(#send)" marker-end="url(#send)"/>
+    <path d="M580 281V395" stroke="#5451da" marker-end="url(#send)"/>
+    <path d="M790 396V282" stroke="#516279" marker-end="url(#receive)"/>
+    <path d="M896 434H1055" stroke="#eb562d" marker-end="url(#robot)"/>
+    <path d="M1056 523H897" stroke="#eb562d" marker-end="url(#robot)"/>
+    <path d="M897 612H1055" stroke="#eb562d" marker-start="url(#robot)" marker-end="url(#robot)"/>
+  </g>
+  <text x="420" y="109" class="label blue">HTTP</text>
+  <text x="648" y="347" class="label blue">명령</text>
+  <text x="842" y="347" class="label">상태</text>
+  <text x="976" y="587" class="hint">서비스</text>
+  <g>
+    <circle cx="420" cy="154" r="20" fill="#5451da"/><text x="420" y="161" class="number">1</text>
+    <circle cx="580" cy="339" r="20" fill="#5451da"/><text x="580" y="346" class="number">2</text>
+    <circle cx="976" cy="434" r="20" fill="#eb562d"/><text x="976" y="441" class="number">3</text>
+    <circle cx="976" cy="523" r="20" fill="#eb562d"/><text x="976" y="530" class="number">4</text>
+    <circle cx="420" cy="233" r="20" fill="#516279"/><text x="420" y="240" class="number">5</text>
+  </g>
+
+  <!-- 두 경로에서 같은 판정 함수를 호출한다. -->
+  <path d="M186 672V727" stroke="#00976b" class="wire" marker-end="url(#result)"/>
+  <path d="M696 649V727" stroke="#00976b" class="wire" marker-end="url(#result)"/>
+  <rect x="26" y="728" width="1348" height="96" rx="15" fill="#ecfdf5" stroke="#15c78a" stroke-width="2.5"/>
+  <text x="186" y="784" class="group green">자동 주행 판정</text>
+  <path d="M346 751V801" stroke="#98d9c3" stroke-width="2"/>
+  <text x="695" y="784" class="name green">automation/evaluation.py</text>
+  <path d="M956 751V801" stroke="#98d9c3" stroke-width="2"/>
+  <text x="1164" y="784" class="label green">위치 · 방향 오차와 통과율</text>
+  <g class="label">
+    <text x="156" y="882">① 주행 요청</text>
+    <text x="426" y="882">② 명령 전달</text>
+    <text x="696" y="882">③ 속도 발행</text>
+    <text x="966" y="882">④ 자세 수신</text>
+    <text x="1236" y="882">⑤ 화면 갱신</text>
+  </g>
+</svg>
