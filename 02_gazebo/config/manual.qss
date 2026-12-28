@@ -1,0 +1,20 @@
+QWidget { background: #101b2c; color: #e3effa; font: 15px "NanumGothic"; }
+#model { color: #5bddd2; font: bold 14px "DejaVu Sans"; }
+#title { font-size: 26px; font-weight: bold; }
+#caption { color: #a7bed3; font-size: 14px; }
+#status { color: #70ecdf; background: #133541; padding: 11px; border-radius: 6px; }
+#value { color: #80e3d8; font: 15px "DejaVu Sans"; }
+QSpinBox { background: #0c1624; border: 1px solid #415672; border-radius: 5px; font: 15px "DejaVu Sans"; }
+QSpinBox:focus { border-color: #69d7ce; }
+QPushButton { background: #293e57; border-radius: 6px; font-weight: bold; }
+#step { font: 18px "DejaVu Sans"; }
+QPushButton:hover { background: #375574; }
+QPushButton:pressed { background: #496882; }
+#execute { background: #54d6c9; color: #081f2c; }
+#execute:hover { background: #78f1df; }
+QPushButton:disabled, #execute:disabled { background: #243246; color: #8093af; }
+QTabWidget::pane { border: 0; }
+QTabBar::tab { width: 210px; height: 46px; color: #a7bed3; background: #152439; border-bottom: 3px solid #203550; }
+QTabBar::tab:selected { color: #80e3d8; border-bottom-color: #54d6c9; font-weight: bold; }
+QTableWidget { border: 1px solid #30445e; gridline-color: #273e56; font-size: 13px; selection-background-color: #234466; }
+QHeaderView::section { background: #1d314b; border: 0; padding: 7px 3px; color: #bbd0df; font-size: 13px; }

@@ -1,0 +1,77 @@
+<?xml version="1.0"?>
+<sdf version="1.9" xmlns:xacro="http://wiki.ros.org/xacro">
+  <world name="workcell">
+    <!-- 한 번에 4ms씩 계산한다. 물리와 관절 제어 주기는 모두 250Hz이다. -->
+    <physics name="workcell_physics" type="ignored">
+      <max_step_size>0.004</max_step_size>
+      <real_time_factor>1</real_time_factor>
+    </physics>
+    <plugin filename="gz-sim-physics-system" name="gz::sim::systems::Physics"/>
+    <plugin filename="gz-sim-user-commands-system" name="gz::sim::systems::UserCommands"/>
+    <plugin filename="gz-sim-scene-broadcaster-system" name="gz::sim::systems::SceneBroadcaster"/>
+    <scene>
+      <ambient>0.65 0.67 0.7 1</ambient>
+      <background>0.12 0.16 0.22 1</background>
+      <grid>false</grid>
+      <shadows>false</shadows>
+    </scene>
+    <light type="directional" name="overhead">
+      <pose>0 0 4 0 0 0</pose>
+      <diffuse>0.8 0.8 0.8 1</diffuse>
+      <specular>0.3 0.3 0.3 1</specular>
+      <direction>-0.4 0.5 -1</direction>
+    </light>
+
+    <!-- 시각 형상과 충돌 형상이 같은 치수와 위치를 공유한다. 길이 단위는 m이다. -->
+    <xacro:macro name="box" params="name center size color">
+      <collision name="${name}_collision">
+        <pose>${center} 0 0 0</pose>
+        <geometry><box><size>${size}</size></box></geometry>
+      </collision>
+      <visual name="${name}">
+        <pose>${center} 0 0 0</pose>
+        <geometry><box><size>${size}</size></box></geometry>
+        <material><ambient>${color} 1</ambient><diffuse>${color} 1</diffuse></material>
+      </visual>
+    </xacro:macro>
+    <model name="workbench">
+      <static>true</static>
+      <link name="frame">
+        <xacro:box name="floor" center="0 0 -0.05" size="20 20 0.1" color="0.14 0.18 0.23"/>
+        <!-- 작업대 윗면 높이는 0.72 + 0.06 / 2 = 0.75m이다. -->
+        <xacro:box name="top" center="0.28 0 0.72" size="1.14 0.90 0.06" color="0.47 0.57 0.66"/>
+        <xacro:box name="rail" center="0.28 0 0.66" size="1.12 0.88 0.06" color="0.03 0.32 0.39"/>
+        <xacro:box name="leg1" center="-0.21 -0.37 0.315" size="0.08 0.08 0.63" color="0.1 0.15 0.2"/>
+        <xacro:box name="leg2" center="-0.21 0.37 0.315" size="0.08 0.08 0.63" color="0.1 0.15 0.2"/>
+        <xacro:box name="leg3" center="0.77 -0.37 0.315" size="0.08 0.08 0.63" color="0.1 0.15 0.2"/>
+        <xacro:box name="leg4" center="0.77 0.37 0.315" size="0.08 0.08 0.63" color="0.1 0.15 0.2"/>
+      </link>
+    </model>
+    <!-- 색상 표시는 충돌 형상이 없는 얇은 판이다. 각 시험 직전에 설정한 위치로 옮긴다. -->
+    <xacro:macro name="station" params="name x y color">
+      <model name="${name}">
+        <static>true</static>
+        <pose>${x} ${y} 0.7503 0 0 0</pose>
+        <link name="marker">
+          <visual name="surface">
+            <geometry><box><size>0.12 0.10 0.0005</size></box></geometry>
+            <material><ambient>${color} 1</ambient><diffuse>${color} 1</diffuse></material>
+          </visual>
+        </link>
+      </model>
+    </xacro:macro>
+    <xacro:station name="pick_zone" x="0.492" y="0.133" color="0.055 0.24 0.45"/>
+    <xacro:station name="place_zone" x="0.52" y="-0.17" color="0.02 0.62 0.43"/>
+    <!-- 60 × 40 × 60mm, 0.2kg인 자유 물체. 관성 모멘트는 m(a²+b²)/12로 계산한다. -->
+    <model name="orange_part">
+      <pose>0.492 0.133 0.78 0 0 0</pose>
+      <link name="part">
+        <inertial>
+          <mass>0.2</mass>
+          <inertia><ixx>0.000086667</ixx><iyy>0.00012</iyy><izz>0.000086667</izz></inertia>
+        </inertial>
+        <xacro:box name="block" center="0 0 0" size="0.06 0.04 0.06" color="1 0.29 0.025"/>
+      </link>
+    </model>
+  </world>
+</sdf>

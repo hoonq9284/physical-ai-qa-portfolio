@@ -1,0 +1,93 @@
+# Gazebo 제조 작업대 · Pick and Place
+
+```text
+   Browser (noVNC)                    Terminal
+   +-------------------+              +-------------------+
+   | panel.py          |              | automation/run.sh |
+   | manual.py         |              | cli.py            |
+   +---------+---------+              +---------+---------+
+             | /workcell/manual                 | /workcell/start
+             | /workcell/start                  |
+             +------------------+---------------+
+                                v
+                    runner.py ----------------> /workcell/events
+                          |                            |
+                          v                            v
+                 cycle.py + plan.py              panel.py + cli.py
+                          |
+                          v
+                    workcell.py  -------> assessment.py
+                      |       ^
+     joint_trajectory |       | /joint_states
+                      v       |
+                   ros2_control
+                      |       ^
+                      v       |
+                 Gazebo Harmonic
+                      |
+                      +--> /world/workcell/dynamic_pose/info
+                            --> workcell.py (부품과 두 손가락 좌표)
+```
+
+![두 번째 이송 중 부품을 든 UR5e와 첫 회차 검증 결과](docs/pick-and-place.png)
+
+UR5e가 작업대 위의 주황색 부품을 파란 출발점에서 초록 도착점으로 옮긴다. 명령한 관절 각도와 실제 관절값을 비교하고, 부품의 위치를 별도로 읽어 파지·상승·이송·배치·복귀를 판정한다.
+
+## 실행
+
+Docker가 실행 중인 상태에서 이 폴더에서 시작한다.
+
+```bash
+docker compose build simulator
+docker compose --profile display up -d
+```
+
+[실습 화면 열기](http://127.0.0.1:6080/vnc.html?autoconnect=1&resize=scale&quality=9) · 1920×1080 · noVNC 화질 9
+
+1. **자동 이송 검증**에서 닫힘 목표 36mm, 반복 횟수 1회로 **이송 검증 시작**을 누른다. 각 회차의 시작 시점에 부품과 두 표시판의 위치가 설정된다.
+2. 주황색 부품이 손가락 사이에서 올라오는지 지켜본다. 회차 행을 누르면 파지 폭, 이송 중 최저 상승 거리, 복귀 오차를 확인할 수 있다.
+3. **닫힘 목표를 50mm**로 바꿔 실행한다. 폭 40mm 부품을 잡지 못해 파지 단계에서 실패해야 한다. 새 실행을 시작하면 이전 표는 비워진다.
+
+[수동 조작](#관절-수동-조작) · [판정 기준과 실패 재현](docs/verification.md)
+
+## 터미널 자동 검증
+
+화면이 필요 없으면 `docker compose up -d simulator`로 시작한다. 화면과 터미널은 동일한 실행기를 사용하며 동시 요청은 거절된다.
+
+```bash
+./automation/run.sh --repeats 3
+./automation/run.sh --pick-x 520 --pick-y 220 --place-x 490 --place-y -220
+./automation/run.sh --grip-width 50   # 파지 실패 재현, 종료 코드 1
+./tests/run.sh                        # 로봇을 움직이지 않는 단위 테스트
+docker compose logs -f simulator     # 단계별 측정값 및 결과 원문
+```
+
+종료 코드 0은 전체 통과, 1은 실패 발생, 2는 판정 미완료 또는 요청 오류다. 터미널을 닫아도 이미 수락한 회차는 서버에서 실행된다. 실습을 종료하려면 `docker compose --profile display down`을 실행한다.
+
+## 관절 수동 조작
+
+자동 시험이 끝나면 **관절 수동 조작** 탭에서 베이스를 30°, 그리퍼 폭을 40mm로 지정한다. **이동 실행** 후 실제값을 확인하고 **초기 자세 복귀**를 누른다. 원본 메시지의 단위는 라디안과 미터다.
+
+```bash
+docker compose exec simulator /ros_entrypoint.sh ros2 topic echo /joint_states --once
+```
+
+<details>
+<summary>관절 수동 조작 화면</summary>
+
+![관절 목표와 실제값](docs/manual-control.png)
+</details>
+
+## 구성과 범위
+
+| 구성 | 역할 |
+|---|---|
+| [작업대](models/workcell.sdf.xacro) · [팔과 그리퍼](models/arm.urdf.xacro) | 작업대와 자유 물체, UR5e, 평행 그리퍼 모델 |
+| [시뮬레이터](services/simulator.sh) · [제어기](config/controllers.yaml) | 물리 계산과 관절 제어, 상태 발행 |
+| [화면](services/panel.py) · [실행기](services/runner.py) | 수동·자동 명령 분리와 회차별 결과 표시 |
+| [동작 계획](automation/plan.py) · [실행 순서](automation/cycle.py) | 수직 파지 역기구학 및 관절 궤적 실행 |
+| [물리 상태 관측](automation/workcell.py) · [판정](automation/assessment.py) | 부품·손가락 좌표 수집, 실제 상승과 위치 오차 검증 |
+
+[제조사 로봇 모델](https://github.com/UniversalRobots/Universal_Robots_ROS2_Description)과 [Gazebo 연동 플러그인](https://control.ros.org/jazzy/doc/gz_ros2_control/doc/index.html)을 사용한다. 지정한 작업 구역과 방향에서만 시험한다. 그리퍼는 위치 제어 방식이며 파지력을 측정하지 않는다. 실물 로봇 제어용으로 사용할 수 없다.
+
+**향후 계획** · 깊이 카메라와 포인트 클라우드, 영상 기반 부품 위치 추정, MoveIt 2 경로 계획과 충돌 회피, 컨베이어 연동 및 장시간 안정성 시험.

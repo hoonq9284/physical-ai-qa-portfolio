@@ -1,0 +1,72 @@
+<?xml version="1.0"?>
+<robot name="manufacturing_arm" xmlns:xacro="http://wiki.ros.org/xacro">
+  <!-- 제조사 패키지의 관절 한계, 운동학, 질량 및 메시를 그대로 불러온다. -->
+  <xacro:include filename="$(find ur_description)/urdf/ur_macro.xacro"/>
+  <xacro:property name="model_directory" value="$(find ur_description)/config/ur5e"/>
+  <link name="world"/>
+  <xacro:ur_robot name="ur5e" tf_prefix="" parent="world" force_abs_paths="true"
+    joint_limits_parameters_file="${model_directory}/joint_limits.yaml"
+    kinematics_parameters_file="${model_directory}/default_kinematics.yaml"
+    physical_parameters_file="${model_directory}/physical_parameters.yaml"
+    visual_parameters_file="${model_directory}/visual_parameters.yaml">
+    <origin xyz="0 0 0.75" rpy="0 0 0"/>
+  </xacro:ur_robot>
+
+  <!-- 교육용 평행 그리퍼. 두 손가락은 반대 방향으로 각각 0~40mm 움직인다. -->
+  <xacro:macro name="tool_box" params="name width depth height mass color">
+    <link name="${name}">
+      <inertial>
+        <mass value="${mass}"/>
+        <inertia ixx="${mass*(depth**2+height**2)/12}" iyy="${mass*(width**2+height**2)/12}"
+                 izz="${mass*(width**2+depth**2)/12}" ixy="0" ixz="0" iyz="0"/>
+      </inertial>
+      <visual>
+        <geometry><box size="${width} ${depth} ${height}"/></geometry>
+        <material name="${name}_paint"><color rgba="${color} 1"/></material>
+      </visual>
+      <collision><geometry><box size="${width} ${depth} ${height}"/></geometry></collision>
+    </link>
+  </xacro:macro>
+  <xacro:tool_box name="gripper" width="0.105" depth="0.06" height="0.05" mass="0.35" color="0.05 0.16 0.22"/>
+  <joint name="mount" type="fixed">
+    <parent link="tool0"/><child link="gripper"/><origin xyz="0 0 0.025"/>
+  </joint>
+  <xacro:macro name="finger" params="side direction">
+    <xacro:tool_box name="${side}_finger" width="0.012" depth="0.028" height="0.075" mass="0.05" color="0.03 0.52 0.54"/>
+    <joint name="${side}_slide" type="prismatic">
+      <parent link="gripper"/><child link="${side}_finger"/>
+      <!-- 손가락 두께의 절반만큼 중심을 띄워서 변위 0에서 안쪽 면이 만난다. -->
+      <origin xyz="${direction*0.006} 0 0.0625"/>
+      <axis xyz="${direction} 0 0"/>
+      <!-- 명령 상한 40mm에서 기계적 끝단에 걸려 닫히지 않던 현상을 막기 위해 1mm 여유를 둔다. -->
+      <limit lower="0" upper="0.041" velocity="0.04" effort="30"/>
+    </joint>
+  </xacro:macro>
+  <xacro:finger side="left" direction="1"/>
+  <xacro:finger side="right" direction="-1"/>
+
+  <!-- 팔은 라디안, 손가락은 미터다. 시작 시 손가락 사이 간격은 80mm이다. -->
+  <xacro:macro name="controlled_joint" params="name initial_position">
+    <joint name="${name}">
+      <command_interface name="position"/>
+      <state_interface name="position"><param name="initial_value">${initial_position}</param></state_interface>
+      <state_interface name="velocity"/>
+    </joint>
+  </xacro:macro>
+  <ros2_control name="GazeboSystem" type="system">
+    <hardware><plugin>gz_ros2_control/GazeboSimSystem</plugin></hardware>
+    <xacro:controlled_joint name="shoulder_pan_joint" initial_position="0"/>
+    <xacro:controlled_joint name="shoulder_lift_joint" initial_position="${-pi/2}"/>
+    <xacro:controlled_joint name="elbow_joint" initial_position="${pi/2}"/>
+    <xacro:controlled_joint name="wrist_1_joint" initial_position="${-pi/2}"/>
+    <xacro:controlled_joint name="wrist_2_joint" initial_position="${-pi/2}"/>
+    <xacro:controlled_joint name="wrist_3_joint" initial_position="0"/>
+    <xacro:controlled_joint name="left_slide" initial_position="0.04"/>
+    <xacro:controlled_joint name="right_slide" initial_position="0.04"/>
+  </ros2_control>
+  <gazebo>
+    <plugin filename="gz_ros2_control-system" name="gz_ros2_control::GazeboSimROS2ControlPlugin">
+      <parameters>/workcell/config/controllers.yaml</parameters>
+    </plugin>
+  </gazebo>
+</robot>

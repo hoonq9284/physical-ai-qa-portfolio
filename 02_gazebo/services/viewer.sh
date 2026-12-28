@@ -1,0 +1,11 @@
+#!/usr/bin/env bash
+set -eo pipefail
+# 가상 디스플레이 위에 실제 Gazebo 창을 띄운다. 웹 브라우저는 화면과 입력만 전달한다.
+Xvfb "$DISPLAY" -screen 0 1920x1080x24 -nolisten tcp &
+timeout 10 bash -c 'until xdotool getdisplaygeometry 2>/dev/null; do sleep 0.2; done'
+gz sim -g --gui-config /workcell/config/view.config &
+x11vnc -display "$DISPLAY" -localhost -forever -shared -nopw -rfbport 5900 -quiet &
+websockify --web /usr/share/novnc 6080 localhost:5900 &
+# 조작 창의 글자와 버튼은 1.5배로 그린다. 420 × 1.5 = 630픽셀을 오른쪽에 사용한다.
+QT_SCALE_FACTOR=1.5 python3 -m services.panel &
+wait -n
