@@ -1,0 +1,45 @@
+name: manufacturing
+services:
+  simulator:
+    image: manufacturing-gazebo:jazzy
+    build: .
+    init: true
+    working_dir: /workcell
+    volumes:
+      - .:/workcell:ro
+    environment:
+      ROS_DOMAIN_ID: 42
+      GZ_PARTITION: manufacturing
+    command: bash services/simulator.sh
+    healthcheck:
+      test: ["CMD", "test", "-f", "/tmp/ready"]
+      interval: 2s
+      timeout: 2s
+      retries: 30
+    # 원격 화면은 이 Mac에서만 접근한다. viewer가 같은 네트워크를 쓴다.
+    ports: ["127.0.0.1:6080:6080"]
+    ipc: shareable
+
+  viewer:
+    image: manufacturing-gazebo:jazzy
+    init: true
+    cpus: 1.2
+    pull_policy: never
+    profiles: [display]
+    # 화면을 재시작할 때 이전 가상 디스플레이의 잠금 파일이 남지 않게 한다.
+    tmpfs: ["/tmp"]
+    depends_on:
+      simulator:
+        condition: service_healthy
+    network_mode: service:simulator
+    ipc: service:simulator
+    working_dir: /workcell
+    volumes:
+      - .:/workcell:ro
+    environment:
+      ROS_DOMAIN_ID: 42
+      GZ_PARTITION: manufacturing
+      DISPLAY: ":1"
+      LIBGL_ALWAYS_SOFTWARE: "1"
+      LP_NUM_THREADS: 2
+    command: bash services/viewer.sh

@@ -7,6 +7,6 @@
 | 실습 | 진행 상태 | 주요 학습 내용 | 자료 |
 |---|---|---|---|
 | [01 · 가상 서빙 로봇 (Turtlesim)](01_turtlesim/) | 완료 | ROS 2 통신, 매장 배치, 테이블 우회, 보행자 정지와 서빙 위치 검증 | [구조도와 실습 안내](01_turtlesim/README.md) · [자동 검증](01_turtlesim/README.md#자동-검증) |
-| 02 · Gazebo | 예정 | 3차원 환경에서 로봇의 움직임, 충돌과 센서 데이터 관찰 | — |
+| [02 · 제조 로봇 팔 (Gazebo)](02_gazebo/) | Pick and Place 구현 완료 | UR5e 파지·이송·배치 자동 검증, 부품 좌표와 관절값 분석 | [구조도와 실습 안내](02_gazebo/README.md) · [시험 기준](02_gazebo/docs/verification.md) |
 
 각 실습의 `README.md` 상단에서 전체 구조를 보고, 통신 흐름과 실행 방법을 따라갈 수 있다.
