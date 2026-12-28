@@ -11,7 +11,7 @@ from PyQt5.QtWidgets import (
 class EventColors(QSyntaxHighlighter):
     """원문을 수정하지 않고 단계, 결과, 실패 사유에만 색을 입힌다."""
     def highlightBlock(self, text):
-        for key in ("stage", "event", "result", "reason"):
+        for key in ("stage", "event", "result", "reason", "recovery_reason"):
             prefix = f'"{key}": "'
             start = text.find(prefix)
             if start == -1:
@@ -20,7 +20,7 @@ class EventColors(QSyntaxHighlighter):
             if end == -1:
                 continue
             value = text[start + len(prefix):end]
-            warning = key == "reason" or value in ("FAIL", "INCOMPLETE", "rejected")
+            warning = key in ("reason", "recovery_reason") or value in ("FAIL", "INCOMPLETE", "rejected")
             self.setFormat(start, end + 1 - start, QColor("#ffad87" if warning else "#6fe2cd"))
 
 

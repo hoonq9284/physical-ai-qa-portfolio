@@ -45,3 +45,23 @@ def make_trajectory(current, target):
     seconds = max(1, angle_change / 30, abs(target[-1] - current[-1]) / 40)
     point.time_from_start = Duration(sec=math.ceil(seconds))
     return JointTrajectory(joint_names=list(JOINT_NAMES), points=[point])
+
+
+def validate_manual(command):
+    """화면 외부에서 전송된 수동 명령도 같은 관절 순서와 범위로 제한한다."""
+    if tuple(command.joint_names) != JOINT_NAMES or len(command.points) != 1:
+        raise ValueError("관절 순서 또는 목표점 개수 오류")
+    point = command.points[0]
+    if (len(point.positions) != len(JOINT_NAMES) or point.velocities or point.accelerations
+            or point.effort or command.header.stamp.sec or command.header.stamp.nanosec):
+        raise ValueError("즉시 실행할 위치 목표 한 개만 허용")
+    for position, (lower, upper) in zip(point.positions[:6], LIMITS):
+        if not math.radians(lower) <= position <= math.radians(upper):
+            raise ValueError("관절 각도 범위 초과")
+    left, right = point.positions[-2:]
+    if left != right or not 0 <= left <= LIMITS[-1][1] / 2000:
+        raise ValueError("손가락 위치 오류")
+    duration = point.time_from_start
+    if not 1 <= duration.sec <= 12 or duration.nanosec:
+        raise ValueError("이동 시간은 1~12초 정수만 허용")
+    return duration.sec

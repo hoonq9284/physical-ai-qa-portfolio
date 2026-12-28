@@ -80,8 +80,8 @@ class AssessmentTest(unittest.TestCase):
     def test_three_dimensional_error(self):
         """X·Y 오차 3, 4mm의 공간 거리는 5mm다. Z 오차가 더해지면 한계를 넘는다."""
         end = replace(sample(0.1), part=(523, -166, 780))
-        self.assertIsNone(self.check("해제", [sample(0), end]))
-        self.assertTrue(self.check("해제", [sample(0), replace(end, part=(523, -166, 781))]))
+        self.assertIsNone(self.check("해제", [sample(0, 780), end]))
+        self.assertTrue(self.check("해제", [sample(0, 780), replace(end, part=(523, -166, 781))]))
 
     def test_drift_during_return(self):
         """복귀 중 위치가 벗어났다가 원래 자리로 돌아와도 실패로 기록한다."""
@@ -104,3 +104,24 @@ class AssessmentTest(unittest.TestCase):
                        [sample(0), sample(0.1, nan)]):
             with self.assertRaises(ObservationError):
                 check_samples(frames)
+
+    def test_grip_boundaries(self):
+        """실측 폭 39~41mm, 중심 오차 3mm 경계와 명령 대비 접촉 여유를 따로 확인한다."""
+        for width, offset, valid in [(39, 3, True), (41, 3, True), (38.99, 0, False),
+                                     (41.01, 0, False), (40, 3.01, False)]:
+            with self.subTest(width=width, offset=offset):
+                result = self.check("파지", [sample(0), sample(0.1, width=width, offset=offset)])
+                self.assertEqual(result is None, valid)
+        for command, gap in [(40, 40.001), (41, 41), (39, 39.19)]:
+            reason = check_motion("파지", [sample(0), sample(0.1, width=gap)],
+                                  Settings(grip_width=command), 780, {})
+            self.assertIn("접촉", reason)
+
+    def test_transient_movement(self):
+        """부품이 잠시 밀리거나 들렸다가 되돌아와도 이동 중 이탈을 포착한다."""
+        for stage in ("접근", "하강"):
+            start = replace(sample(0, 780), part=(492, 133, 780))
+            moved = replace(start, seconds=0.1, part=(494, 133, 780))
+            self.assertTrue(self.check(stage, [start, moved, replace(start, seconds=0.2)]))
+        for stage in ("해제", "후퇴", "복귀"):
+            self.assertTrue(self.check(stage, [sample(0, 780), sample(0.1, 800), sample(0.2, 780)]))

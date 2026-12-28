@@ -42,11 +42,20 @@ def check_motion(stage, samples, settings, initial_height, metrics):
     """실패 시 원인을 반환한다. 잡은 상태에서는 손가락과 물체의 상대 위치도 감시한다."""
     check_samples(samples)
     last = samples[-1]
+    if stage in ("접근", "하강"):
+        origin = (settings.pick_x, settings.pick_y, PART_CENTER)
+        peak = max(dist(frame.part, origin) for frame in samples)
+        metrics["max_pick_error_mm"] = max(metrics.get("max_pick_error_mm", 0), peak)
+        if peak > 1:
+            return "출발 위치 이탈 1mm 초과"
     if stage == "파지":
         metrics["gap_mm"] = last.gap
         # 닫힘 명령은 40mm보다 작아도 실물 폭 40mm에 막혀야 한다.
         if abs(last.gap - 40) > 1 or dist(last.center[:2], last.part[:2]) > 3:
             return "파지 폭 또는 중심 불일치"
+        # 명령 폭에 그대로 도달했다면 부품에 막혔다고 볼 수 없다. 실제 지지는 상승에서 확인한다.
+        if settings.grip_width >= 40 or last.gap <= settings.grip_width + 0.2:
+            return "파지 접촉 근거 부족"
     if stage == "상승":
         metrics["lift_mm"] = last.part[2] - initial_height
         if metrics["lift_mm"] < 175:
@@ -68,8 +77,10 @@ def check_motion(stage, samples, settings, initial_height, metrics):
         metrics["error_mm"] = dist(last.part, target)
         if metrics["error_mm"] > 5:
             return "배치 오차 5mm 초과"
-        if stage == "복귀" and any(dist(frame.part, target) > 5 for frame in samples):
-            return "복귀 중 부품 위치 이탈"
+        peak = max(dist(frame.part, target) for frame in samples)
+        metrics["max_place_error_mm"] = max(metrics.get("max_place_error_mm", 0), peak)
+        if peak > 5:
+            return "동작 중 부품 위치 이탈 5mm 초과"
     return None
 
 

@@ -61,7 +61,14 @@ class Workcell:
         return (self.joints is not None and time.monotonic() - self.joint_time < 0.5
                 and time.monotonic() - self.pose_time < 0.5 and self.commands.get_subscription_count() > 0)
 
+    def process_pending(self):
+        # set_pose가 응답을 기다리는 동안 쌓인 관절 메시지를 먼저 처리한다.
+        # ready()는 ROS 콜백 안에서도 호출되므로 그 안에서는 다시 spin하지 않는다.
+        for _ in range(qos_profile_sensor_data.depth):
+            rclpy.spin_once(self.node, timeout_sec=0)
+
     def observe_for(self, seconds):
+        self.process_pending()
         # 시뮬레이션이 느려져도 실제 물리 계산 시간이 경과해야 다음 단계로 넘어간다.
         if not self.ready():
             raise ObservationError("관절·부품 상태 또는 제어기 연결 확인 필요")
@@ -102,12 +109,14 @@ class Workcell:
             ok, response = self.gazebo.request("/world/workcell/set_pose", request, Pose, Boolean, 2000)
             if not ok or not response.data:
                 raise ObservationError(f"{name} 초기 위치 설정 실패")
+            self.process_pending()
         frame = self.observe_for(0.4)[-1]
         if dist(frame.part, (settings.pick_x, settings.pick_y, PART_CENTER)) > 1:
             raise ObservationError("부품 초기 위치 오차 1mm 초과")
         return frame
 
     def move(self, target, seconds, holding=False):
+        self.process_pending()
         if not self.ready():
             raise ObservationError("동작 전 관절 또는 부품 상태 수신 중단")
         command = make_trajectory(self.joints, target)

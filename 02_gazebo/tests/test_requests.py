@@ -1,0 +1,158 @@
+"""화면과 터미널에서 같은 작업대에 명령을 보낼 때의 접수, 거절, 종료 처리를 검증한다."""
+import json
+import os
+import unittest
+from unittest.mock import Mock, patch
+
+from PyQt5.QtWidgets import QApplication
+from std_msgs.msg import String
+
+from automation.cli import run
+from automation.plan import Settings
+from services.execution_log import ExecutionLog
+from services.joints import HOME, make_trajectory
+from services.panel import ControlPanel
+from services.runner import Runner
+
+
+def message(**data):
+    return String(data=json.dumps(data))
+
+
+class RunnerTest(unittest.TestCase):
+    def setUp(self):
+        with patch("services.runner.Workcell"):
+            self.runner = Runner(Mock())
+        self.runner.cell.ready.return_value = True
+        self.runner.cell.latest_frame.return_value.seconds = 2
+        self.runner.send = Mock()
+        self.command = make_trajectory(HOME, HOME)
+        self.command.header.frame_id = "panel"
+        self.request = message(token="cli", settings={"repeats": 3})
+
+    def test_automatic_blocks_manual(self):
+        """요청이 접수된 직후라도 수동 입력을 차단하고 해당 화면에 사유를 회신한다."""
+        self.runner.request(self.request)
+        self.runner.manual(self.command)
+        self.runner.cell.commands.publish.assert_not_called()
+        event = self.runner.send.call_args.args[0]
+        self.assertEqual((event["event"], event["source"], event["token"]), ("rejected", "manual", "panel"))
+        self.assertIn("자동", event["reason"])
+
+    def test_manual_blocks_overlap(self):
+        """수동 이동과 안정화 도중 다른 수동·자동 명령이 끼어들 수 없다."""
+        self.runner.manual(self.command)
+        self.assertFalse(self.command.header.frame_id)
+        self.runner.manual(make_trajectory(HOME, HOME))
+        self.runner.request(self.request)
+        self.runner.cell.commands.publish.assert_called_once()
+        self.assertIsNone(self.runner.pending)
+        self.assertEqual([call.args[0]["event"] for call in self.runner.send.call_args_list],
+                         ["rejected", "rejected"])
+        self.runner.cell.latest_frame.return_value.seconds = 4
+        self.runner.request(self.request)
+        self.assertIsNotNone(self.runner.pending)
+
+    def test_invalid_manual(self):
+        """외부 발행자가 보낸 관절 순서, 점 개수, 위치, 시간 오류는 전달 전에 거절한다."""
+        for case in ("name", "empty", "multiple", "angle", "finger", "nan", "duration", "velocity"):
+            with self.subTest(case=case):
+                command = make_trajectory(HOME, HOME)
+                point = command.points[0]
+                if case == "name":
+                    command.joint_names.reverse()
+                elif case == "empty":
+                    command.points.clear()
+                elif case == "multiple":
+                    command.points.append(point)
+                elif case == "angle":
+                    point.positions[0] = 5
+                elif case == "finger":
+                    point.positions[-1] = 0.07
+                elif case == "nan":
+                    point.positions[1] = float("nan")
+                elif case == "duration":
+                    point.time_from_start.sec = 0
+                else:
+                    point.velocities = [1.0] * 8
+                self.runner.manual(command)
+                self.runner.cell.commands.publish.assert_not_called()
+                self.assertEqual(self.runner.send.call_args.args[0]["event"], "rejected")
+
+    def test_disconnected(self):
+        """제어기 연결이 없으면 두 종류의 요청 모두 거절된다."""
+        self.runner.cell.ready.return_value = False
+        self.runner.manual(self.command)
+        self.runner.request(self.request)
+        self.assertEqual(self.runner.send.call_count, 2)
+        self.runner.cell.commands.publish.assert_not_called()
+        self.assertIsNone(self.runner.pending)
+
+    def test_runner_end_after_error(self):
+        """계획 실패는 한 회차만 미완료 처리하고 종료를 알린 뒤 다음 요청을 받는다."""
+        self.runner.request(self.request)
+        with patch("services.runner.rclpy.ok", side_effect=[True, False]), \
+                patch("services.runner.rclpy.spin_once"), \
+                patch("automation.cycle.sequence", side_effect=ValueError("범위 초과")):
+            self.runner.run()
+        events = [call.args[0] for call in self.runner.send.call_args_list]
+        self.assertEqual([data["event"] for data in events], ["start", "result", "end"])
+        self.assertEqual(events[1]["result"], "INCOMPLETE")
+        self.assertFalse(self.runner.state["active"])
+
+
+class ClientTest(unittest.TestCase):
+    def test_exit_codes(self):
+        """다른 요청 결과는 무시하고 내 요청의 완료, 실패, 미완료, 거절을 구분한다."""
+        for outcome, code in [("PASS", 0), ("FAIL", 1), ("INCOMPLETE", 2), (None, 2)]:
+            with self.subTest(outcome=outcome):
+                node = Mock()
+                responses = iter([message(event="state", ready=True),
+                                  message(event="result", token="other", result="FAIL"),
+                                  message(event="result", token="cli", result=outcome) if outcome
+                                  else message(event="rejected", token="cli"),
+                                  message(event="end", token="cli")])
+
+                def deliver(node, timeout_sec):
+                    node.create_subscription.call_args.args[2](next(responses))
+
+                with patch("automation.cli.uuid4", return_value=Mock(hex="cli")), \
+                        patch("automation.cli.rclpy.spin_once", side_effect=deliver), patch("builtins.print"):
+                    self.assertEqual(run(node, Settings()), code)
+
+
+class PanelTest(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls):
+        os.environ.setdefault("QT_QPA_PLATFORM", "offscreen")
+        cls.application = QApplication.instance() or QApplication([])
+
+    def setUp(self):
+        self.log = ExecutionLog()
+        self.panel = ControlPanel(Mock(), self.log)
+        self.panel.timer.stop()
+        self.addCleanup(self.log.close)
+        self.addCleanup(self.panel.close)
+
+    def test_manual_rejected(self):
+        """거절된 화면의 이동 대기만 취소하고 자동 요청과 다른 화면 상태는 건드리지 않는다."""
+        self.panel.pending = "cli"
+        self.panel.manual.request_token = "panel"
+        self.panel.manual.sent_target = HOME
+        for token in ("other", "panel"):
+            self.panel.receive(message(event="rejected", source="manual", token=token, reason="자동 실행 중"))
+            self.assertEqual(self.panel.manual.sent_target is None, token == "panel")
+        self.assertEqual(self.panel.pending, "cli")
+        self.assertEqual(self.panel.manual.rejection, "자동 실행 중")
+        self.assertIn("rejected", self.log.output.toPlainText())
+
+    def test_recovery_details(self):
+        """회차가 종료되어도 판정 근거에는 최초 실패와 복구 중단이 모두 남는다."""
+        state = dict(active=True, settings={}, stage="파지", number=1, total=1)
+        self.panel.receive(message(event="start", **state))
+        self.panel.receive(message(event="result", result="FAIL", reason="파지 실패",
+                                   recovery_reason="복구 후퇴 오류", metrics={}, **state))
+        self.panel.receive(message(event="end", active=False))
+        self.assertIn("파지 실패", self.panel.note.text())
+        self.assertIn("복구 후퇴 오류", self.panel.note.text())
+        self.assertFalse(self.panel.active)

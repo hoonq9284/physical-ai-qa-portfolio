@@ -143,7 +143,12 @@ class ControlPanel(QTabWidget):
             self.pending = None
         self.execution_log.receive(message.data, data)
         if event == "rejected":
-            if data["token"] == self.pending:
+            if data.get("source") == "manual":
+                if data["token"] == self.manual.request_token:
+                    self.manual.sent_target = None
+                    self.manual.deadline = 0
+                    self.manual.rejection = data["reason"]
+            elif self.pending and data["token"] == self.pending:
                 self.pending = None
                 self.note.setText(data["reason"])
             return
@@ -203,7 +208,9 @@ class ControlPanel(QTabWidget):
         reason = data["reason"] or (
             f"파지 폭 {metrics['gap_mm']:.1f} mm · 이송 중 최소 상승 {metrics['minimum_lift_mm']:.1f} mm"
             f"\n복귀 최대 각도 오차 {metrics['home_error_deg']:.3f}°")
-        if data["reason"] and "gap_mm" in metrics:
+        if data.get("recovery_reason"):
+            reason += f"\n복구 중단 · {data['recovery_reason']}"
+        elif data["reason"] and "gap_mm" in metrics:
             reason += f"\n실측 파지 폭 {metrics['gap_mm']:.1f} mm"
         self.note.setText(reason)
 
@@ -217,7 +224,9 @@ class ControlPanel(QTabWidget):
             self.position.setText("부품 위치 수신 대기")
         idle = not self.active and not self.pending
         self.manual.refresh(connected and idle)
-        if self.active:
+        if self.manual.rejection:
+            self.manual.status.setText(f"수동 명령 거절 · {self.manual.rejection}")
+        elif self.active:
             self.manual.status.setText("자동 이송 중 · 수동 명령 잠금")
         for editor in self.editors:
             editor.setEnabled(idle)

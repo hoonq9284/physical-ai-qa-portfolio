@@ -68,10 +68,13 @@ docker compose --profile display up -d
 ```bash
 ./automation/run.sh --repeats 3
 ./automation/run.sh --pick-x 520 --pick-y 220 --place-x 490 --place-y -220
+./automation/run.sh --grip-width 40   # 부품 폭과 동일한 목표로 접촉 근거 부족 재현
 ./automation/run.sh --grip-width 50   # 파지 실패 재현, 종료 코드 1
 ./tests/run.sh                        # 로봇을 움직이지 않는 단위 테스트
 docker compose logs -f simulator     # 단계별 측정값 및 결과 원문
 ```
+
+이미지를 빌드한 뒤에는 시뮬레이터를 띄우지 않고도 `./tests/run.sh`로 단위 테스트를 실행할 수 있다.
 
 종료 코드 0은 전체 통과, 1은 실패 발생, 2는 판정 미완료 또는 요청 오류다. 터미널을 닫아도 이미 수락한 회차는 서버에서 실행된다. 실습을 종료하려면 `docker compose --profile display down`을 실행한다.
 

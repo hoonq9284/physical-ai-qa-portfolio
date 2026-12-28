@@ -9,6 +9,7 @@ from trajectory_msgs.msg import JointTrajectory
 from automation.cycle import run_cycle
 from automation.plan import Settings
 from automation.workcell import Workcell
+from services.joints import validate_manual
 
 
 class Runner:
@@ -38,12 +39,23 @@ class Runner:
         self.send(data, log=False)
 
     def manual(self, command):
-        # 자동 시험 도중에는 다른 화면에서 들어온 수동 명령도 차단한다.
-        if self.state["active"] or not command.points or not self.cell.ready():
+        # 자동·수동 명령을 한 번에 하나만 전달하고 거절 사유는 요청한 화면에도 알린다.
+        try:
+            if self.state["active"]:
+                raise ValueError("자동 이송 진행 중")
+            if not self.cell.ready():
+                raise ValueError("시뮬레이터 연결 대기")
+            now = self.cell.latest_frame().seconds
+            if now < self.manual_until:
+                raise ValueError("수동 이동 진행 중")
+            seconds = validate_manual(command)
+        except ValueError as error:
+            self.send(dict(event="rejected", source="manual", token=command.header.frame_id,
+                           reason=str(error)))
             return
-        duration = command.points[-1].time_from_start
-        self.manual_until = self.cell.latest_frame().seconds + duration.sec + duration.nanosec / 1e9 + 0.15
+        command.header.frame_id = ""
         self.cell.commands.publish(command)
+        self.manual_until = now + seconds + 0.15
 
     def request(self, message):
         token = None

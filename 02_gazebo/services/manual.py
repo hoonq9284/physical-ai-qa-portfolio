@@ -1,5 +1,6 @@
 """Gazebo 옆에서 사용하는 ROS 2 수동 조작 노드. 수신한 관절값만 ‘실제’에 표시한다."""
 import time
+from uuid import uuid4
 
 import rclpy
 from PyQt5.QtCore import Qt
@@ -24,6 +25,8 @@ class ManualControl(QWidget):
         self.last_received = 0
         self.sent_target = None
         self.deadline = 0
+        self.request_token = None
+        self.rejection = None
         self.inputs = []
         self.measurements = []
         self.build_panel()
@@ -102,6 +105,10 @@ class ManualControl(QWidget):
             return
         self.sent_target = tuple(field.value() for field in self.inputs)
         command = make_trajectory(self.current, self.sent_target)
+        # 요청을 보낸 화면에서만 거절을 표시한다. 러너가 제어기에 전달하기 전 식별자를 제거한다.
+        self.request_token = uuid4().hex
+        self.rejection = None
+        command.header.frame_id = self.request_token
         self.publisher.publish(command)
         self.reset.setEnabled(False)
         self.execute.setEnabled(False)
