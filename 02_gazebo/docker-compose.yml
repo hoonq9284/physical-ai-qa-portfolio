@@ -26,6 +26,8 @@ services:
     cpus: 1.2
     pull_policy: never
     profiles: [display]
+    # 화면을 재시작할 때 이전 가상 디스플레이의 잠금 파일이 남지 않게 한다.
+    tmpfs: ["/tmp"]
     depends_on:
       simulator:
         condition: service_healthy

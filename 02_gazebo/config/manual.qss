@@ -14,7 +14,19 @@ QPushButton:pressed { background: #496882; }
 #execute:hover { background: #78f1df; }
 QPushButton:disabled, #execute:disabled { background: #243246; color: #8093af; }
 QTabWidget::pane { border: 0; }
-QTabBar::tab { width: 210px; height: 46px; color: #a7bed3; background: #152439; border-bottom: 3px solid #203550; }
+QTabBar::tab { width: 252px; height: 40px; color: #a7bed3; background: #152439; border-bottom: 3px solid #203550; }
 QTabBar::tab:selected { color: #80e3d8; border-bottom-color: #54d6c9; font-weight: bold; }
 QTableWidget { border: 1px solid #30445e; gridline-color: #273e56; font-size: 13px; selection-background-color: #234466; }
 QHeaderView::section { background: #1d314b; border: 0; padding: 7px 3px; color: #bbd0df; font-size: 13px; }
+QSplitter::handle:vertical { background: #304964; border-top: 3px solid #1c3046; border-bottom: 3px solid #1c3046; }
+QSplitter::handle:vertical:hover { background: #65daca; }
+#logTitle { font-weight: bold; color: #e3effa; padding-right: 8px; }
+#logSource { font: 13px "DejaVu Sans Mono"; color: #7dc9ec; }
+#logAction { padding: 7px 14px; font-size: 13px; border: 1px solid #3b516b; }
+#logAction:checked { color: #83ebda; background: #153d45; border-color: #438783; }
+#logAction:disabled { color: #8396ab; background: #19283a; border-color: #26374b; }
+QPlainTextEdit { background: #091422; border: 1px solid #2b435e; padding: 6px 10px; color: #c9d9ea; font: 13px "DejaVu Sans Mono"; selection-background-color: #305471; }
+QScrollBar:vertical { width: 12px; background: #101c2d; }
+QScrollBar::handle:vertical { background: #496481; border-radius: 5px; min-height: 22px; }
+QScrollBar::add-line:vertical, QScrollBar::sub-line:vertical { height: 0; }
+QScrollBar::add-page:vertical, QScrollBar::sub-page:vertical { background: none; }

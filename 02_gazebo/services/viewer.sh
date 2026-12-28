@@ -6,6 +6,8 @@ timeout 10 bash -c 'until xdotool getdisplaygeometry 2>/dev/null; do sleep 0.2; 
 gz sim -g --gui-config /workcell/config/view.config &
 x11vnc -display "$DISPLAY" -localhost -forever -shared -nopw -rfbport 5900 -quiet &
 websockify --web /usr/share/novnc 6080 localhost:5900 &
-# 조작 창의 글자와 버튼은 1.5배로 그린다. 420 × 1.5 = 630픽셀을 오른쪽에 사용한다.
-QT_SCALE_FACTOR=1.5 python3 -m services.panel &
+# Gazebo가 실제 화면을 만든 뒤 Qt에 창 번호를 전달해 로그와 함께 배치한다.
+GAZEBO_WINDOW=$(timeout 60 xdotool search --sync --onlyvisible --limit 1 --name '^Gazebo Sim$')
+export GAZEBO_WINDOW
+QT_SCALE_FACTOR=1.25 python3 -m services.panel &
 wait -n

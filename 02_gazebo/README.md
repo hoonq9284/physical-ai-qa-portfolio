@@ -14,7 +14,8 @@
                           |                            |
                           v                            v
                  cycle.py + plan.py              panel.py + cli.py
-                          |
+                          |                         |
+                          |                         +--> execution_log.py
                           v
                     workcell.py  -------> assessment.py
                       |       ^
@@ -46,9 +47,19 @@ docker compose --profile display up -d
 
 1. **자동 이송 검증**에서 닫힘 목표 36mm, 반복 횟수 1회로 **이송 검증 시작**을 누른다. 각 회차의 시작 시점에 부품과 두 표시판의 위치가 설정된다.
 2. 주황색 부품이 손가락 사이에서 올라오는지 지켜본다. 회차 행을 누르면 파지 폭, 이송 중 최저 상승 거리, 복귀 오차를 확인할 수 있다.
-3. **닫힘 목표를 50mm**로 바꿔 실행한다. 폭 40mm 부품을 잡지 못해 파지 단계에서 실패해야 한다. 새 실행을 시작하면 이전 표는 비워진다.
+3. **닫힘 목표를 50mm**로 바꿔 실행한다. 폭 40mm 부품을 잡지 못해 파지 단계에서 실패해야 한다. 다음 실행이 수락되면 이전 결과표와 화면 로그가 비워진다.
 
 [수동 조작](#관절-수동-조작) · [판정 기준과 실패 재현](docs/verification.md)
+
+## 실행 로그
+
+화면 하단에는 실행기가 Docker 로그에도 출력하는 `/workcell/events` JSON 원문이 표시된다. `start`는 실행 조건, `measurement`는 단계별 실측값, `result`는 회차별 판정, `end`는 실행 종료를 나타낸다. 주기적인 연결 상태(`state`)는 제외한다.
+
+- **결과표 행**을 누르면 해당 회차만 보인다. **전체 회차**를 누르면 이번 실행의 모든 로그로 돌아간다.
+- **JSON 정렬**은 들여쓰기를 전환한다. **자동 스크롤**을 끄면 새 로그를 받으면서 이전 내용을 읽을 수 있다.
+- 경계선을 위아래로 드래그해 높이를 바꾼다. **전체 화면**에서 **화면 복원**이나 `Esc`로 돌아온다.
+
+화면에서 수신한 로그는 파일에 저장하지 않는다. 화면을 열기 전의 기록은 아래 Docker 로그 명령으로 확인한다.
 
 ## 터미널 자동 검증
 
@@ -85,6 +96,7 @@ docker compose exec simulator /ros_entrypoint.sh ros2 topic echo /joint_states -
 | [작업대](models/workcell.sdf.xacro) · [팔과 그리퍼](models/arm.urdf.xacro) | 작업대와 자유 물체, UR5e, 평행 그리퍼 모델 |
 | [시뮬레이터](services/simulator.sh) · [제어기](config/controllers.yaml) | 물리 계산과 관절 제어, 상태 발행 |
 | [화면](services/panel.py) · [실행기](services/runner.py) | 수동·자동 명령 분리와 회차별 결과 표시 |
+| [실행 로그](services/execution_log.py) | 단계별 측정 원문과 회차별 필터 |
 | [동작 계획](automation/plan.py) · [실행 순서](automation/cycle.py) | 수직 파지 역기구학 및 관절 궤적 실행 |
 | [물리 상태 관측](automation/workcell.py) · [판정](automation/assessment.py) | 부품·손가락 좌표 수집, 실제 상승과 위치 오차 검증 |
 
