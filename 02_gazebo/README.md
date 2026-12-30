@@ -26,8 +26,16 @@
                       v       |
                  Gazebo Harmonic
                       |
-                      +--> /world/workcell/dynamic_pose/info
-                            --> workcell.py (부품과 두 손가락 좌표)
+                      +--> /world/workcell/dynamic_pose/info --> workcell.py
+                      |                   |
+                      |                   +--> depth_reference.py <--- /workcell/camera_info
+                      |                                |
+                      |                                +----------+
+                      |                                           v
+                      +--> /workcell/depth --> ros_gz_bridge --> depth.py
+                                                                    |
+                                                                    v
+                                                          depth_verification.py
 ```
 
 ![두 번째 이송 중 부품을 든 UR5e와 첫 회차 검증 결과](docs/pick-and-place.png)
@@ -49,7 +57,14 @@ docker compose --profile display up -d
 2. 주황색 부품이 손가락 사이에서 올라오는지 지켜본다. 회차 행을 누르면 파지 폭, 이송 중 최저 상승 거리, 복귀 오차를 확인할 수 있다.
 3. **닫힘 목표를 50mm**로 바꿔 실행한다. 폭 40mm 부품을 잡지 못해 파지 단계에서 실패해야 한다. 다음 실행이 수락되면 이전 결과표와 화면 로그가 비워진다.
 
-[수동 조작](#관절-수동-조작) · [판정 기준과 실패 재현](docs/verification.md)
+[이송과 마찰 실습](docs/verification.md#이송과-마찰-실습) · [수동 조작](#관절-수동-조작) · [판정 기준과 실패 재현](docs/verification.md)
+
+## 깊이 카메라
+
+오른쪽 **깊이 카메라 → 부품 중심 자동 검증**을 열면 노란 사각형과 십자선이 윗면과 중심을 표시한다. 관측 전용 기능으로 로봇의 목표 위치나 이송 판정은 바꾸지 않는다.
+
+- **자동 검증**　깊이 영상에서 윗면을 찾고 중심을 카메라 좌표에서 로봇 베이스 좌표로 변환한다. 표의 ‘로봇 베이스’와 ‘Gazebo 기준’을 비교해 3차원 오차가 2mm 이하면 PASS, 초과하면 FAIL이다. 가림이나 기준 좌표 누락 등으로 신뢰할 수 없으면 판정을 보류한다. [계산식과 검증 범위](docs/verification.md#깊이-영상의-부품-중심-검증)
+- **두 지점 수동 측정**　파란 작업대와 청록색 부품 윗면을 차례로 클릭한다. 첫 클릭으로 영상 한 장을 고정하며 로봇은 계속 움직인다. 깊이 차이를 설계 높이 60mm와 비교하고 **다시 측정**을 누르면 실시간 영상으로 돌아간다.
 
 ## 실행 로그
 
@@ -67,6 +82,7 @@ docker compose --profile display up -d
 
 ```bash
 ./automation/run.sh --repeats 3
+./automation/run.sh --transfer-seconds 1.0 --mass-grams 200 --friction-coefficient 1.0
 ./automation/run.sh --pick-x 520 --pick-y 220 --place-x 490 --place-y -220
 ./automation/run.sh --grip-width 40   # 부품 폭과 동일한 목표로 접촉 근거 부족 재현
 ./automation/run.sh --grip-width 50   # 파지 실패 재현, 종료 코드 1
@@ -99,10 +115,11 @@ docker compose exec simulator /ros_entrypoint.sh ros2 topic echo /joint_states -
 | [작업대](models/workcell.sdf.xacro) · [팔과 그리퍼](models/arm.urdf.xacro) | 작업대와 자유 물체, UR5e, 평행 그리퍼 모델 |
 | [시뮬레이터](services/simulator.sh) · [제어기](config/controllers.yaml) | 물리 계산과 관절 제어, 상태 발행 |
 | [화면](services/panel.py) · [실행기](services/runner.py) | 수동·자동 명령 분리와 회차별 결과 표시 |
+| [깊이 카메라](services/depth.py) · [기준 좌표](services/depth_reference.py) · [중심 검증](automation/depth_verification.py) | 깊이 영상과 부품 위치를 같은 시각에 비교 |
 | [실행 로그](services/execution_log.py) | 단계별 측정 원문과 회차별 필터 |
 | [동작 계획](automation/plan.py) · [실행 순서](automation/cycle.py) | 수직 파지 역기구학 및 관절 궤적 실행 |
 | [물리 상태 관측](automation/workcell.py) · [판정](automation/assessment.py) | 부품·손가락 좌표 수집, 실제 상승과 위치 오차 검증 |
 
 [제조사 로봇 모델](https://github.com/UniversalRobots/Universal_Robots_ROS2_Description)과 [Gazebo 연동 플러그인](https://control.ros.org/jazzy/doc/gz_ros2_control/doc/index.html)을 사용한다. 지정한 작업 구역과 방향에서만 시험한다. 그리퍼는 위치 제어 방식이며 파지력을 측정하지 않는다. 실물 로봇 제어용으로 사용할 수 없다.
 
-**향후 계획** · 깊이 카메라와 포인트 클라우드, 영상 기반 부품 위치 추정, MoveIt 2 경로 계획과 충돌 회피, 컨베이어 연동 및 장시간 안정성 시험.
+**향후 계획** · 포인트 클라우드, 영상 기반 파지 목표 연동, MoveIt 2 경로 계획과 충돌 회피, 컨베이어 연동 및 장시간 안정성 시험.

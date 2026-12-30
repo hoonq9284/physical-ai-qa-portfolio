@@ -51,9 +51,9 @@ def run(node, settings):
 
 
 if __name__ == "__main__":
-    parser = argparse.ArgumentParser(description="제조 작업대 자동 이송 검증 (단위 mm)")
+    parser = argparse.ArgumentParser(description="제조 작업대 자동 이송 검증 (위치·폭 mm, 질량 g, 이송 시간 초)")
     for key, value in asdict(Settings()).items():
-        parser.add_argument("--" + key.replace("_", "-"), type=int, default=value)
+        parser.add_argument("--" + key.replace("_", "-"), type=type(value), default=value)
     try:
         settings = Settings(**vars(parser.parse_args()))
         rclpy.init(args=[])

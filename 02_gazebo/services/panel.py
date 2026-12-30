@@ -2,22 +2,22 @@
 import json
 import os
 import time
-from dataclasses import asdict
 from pathlib import Path
 from uuid import uuid4
 
 import rclpy
-from PyQt5.QtCore import Qt, QTimer
+from PyQt5.QtCore import QLocale, Qt, QTimer
 from PyQt5.QtGui import QColor, QWindow
 from PyQt5.QtWidgets import (
-    QApplication, QGridLayout, QHBoxLayout, QHeaderView, QLabel, QPushButton, QSpinBox,
+    QApplication, QGridLayout, QHBoxLayout, QHeaderView, QLabel, QPushButton, QSpinBox, QDoubleSpinBox,
     QShortcut, QSplitter, QTableWidget, QTableWidgetItem, QTabWidget, QVBoxLayout, QWidget,
 )
 from std_msgs.msg import String
 
-from automation.plan import INPUT_RANGES, Settings
+from automation.plan import DECIMAL_FIELDS, INPUT_RANGES, Settings
 from services.execution_log import ExecutionLog
 from services.manual import ManualControl
+from services.depth import DepthPanel
 
 
 class ControlPanel(QTabWidget):
@@ -36,7 +36,8 @@ class ControlPanel(QTabWidget):
         self.addTab(self.automatic_panel(), "자동 이송 검증")
         self.manual = ManualControl(node)
         self.addTab(self.manual, "관절 수동 조작")
-        # 두 탭은 하나의 ROS 노드를 공유한다. 탭을 바꿔도 상태와 결과를 수신한다.
+        self.addTab(DepthPanel(node), "깊이 카메라")
+        # 세 탭은 하나의 ROS 노드를 공유한다. 탭을 바꿔도 상태와 결과를 수신한다.
         self.timer = QTimer(self)
         self.timer.timeout.connect(self.refresh)
         self.timer.start(50)
@@ -50,51 +51,42 @@ class ControlPanel(QTabWidget):
         self.status = QLabel("시뮬레이터 연결 대기", objectName="status")
         layout.addWidget(self.status)
 
-        # 모든 좌표는 작업대 기준 mm다. 범위는 터미널과 같은 정의에서 읽는다.
+        # 화면과 터미널은 같은 범위와 기본값을 사용한다. 시간은 9단계 중 이송에만 적용한다.
         grid = QGridLayout()
-        grid.setVerticalSpacing(4)
-        defaults = asdict(Settings())
+        grid.setVerticalSpacing(5)
         for column, name in enumerate(("위치 (mm)", "X", "Y")):
             grid.addWidget(QLabel(name, objectName="caption"), 0, column, Qt.AlignCenter if column else Qt.AlignLeft)
-        for row, (label, keys) in enumerate((
-                ("●  출발", ("pick_x", "pick_y")),
-                ("●  도착", ("place_x", "place_y")),
-                ("검증 조건", ("grip_width", "repeats"))), 1):
+        for row, label, keys, color in (
+                (1, "●  출발", ("pick_x", "pick_y"), "#86bfff"),
+                (2, "●  도착", ("place_x", "place_y"), "#64ddbc")):
             heading = QLabel(label)
-            if row < 3:
-                heading.setStyleSheet("color: " + ("#86bfff" if row == 1 else "#64ddbc"))
+            heading.setStyleSheet("color: " + color)
             grid.addWidget(heading, row, 0)
-            if row == 3:
-                for column, title in enumerate(("닫힘 목표", "반복 횟수"), 1):
-                    grid.addWidget(QLabel(title, objectName="caption"), 3, column, Qt.AlignCenter)
-                row = 4
             for column, key in enumerate(keys, 1):
-                field = QSpinBox()
-                field.setRange(*INPUT_RANGES[key])
-                field.setAlignment(Qt.AlignCenter)
-                field.setValue(defaults[key])
-                field.setSingleStep(5 if row < 3 else 1)
-                field.setSuffix({"grip_width": " mm", "repeats": " 회"}.get(key, ""))
-                field.setMinimumHeight(34)
-                field.setToolTip(f"{field.minimum()} ~ {field.maximum()}")
-                self.fields[key] = field
-                # 원격 화면에서도 ±가 선명하게 보이도록 입력란 양옆에 둘 다 표시한다.
-                field.setButtonSymbols(QSpinBox.NoButtons)
-                editor = QWidget()
-                controls = QHBoxLayout(editor)
-                controls.setContentsMargins(0, 0, 0, 0)
-                controls.setSpacing(2)
-                for symbol, change in (("−", field.stepDown), ("+", field.stepUp)):
-                    button = QPushButton(symbol, objectName="step")
-                    button.setFixedSize(24, 34)
-                    button.clicked.connect(change)
-                    button.clicked.connect(field.lineEdit().deselect)
-                    controls.addWidget(button)
-                controls.insertWidget(1, field)
-                self.editors.append(editor)
-                grid.addWidget(editor, row, column)
+                grid.addWidget(self.editor(key, 5), row, column)
         layout.addLayout(grid)
-        layout.addWidget(QLabel("부품 폭 40 mm   ·   회차마다 출발 위치 초기화", objectName="caption"))
+        # 파지력을 직접 명령하지 않는 위치 제어 방식이다. 힘의 이론값은 조작부와 구분한다.
+        conditions = QGridLayout()
+        conditions.setVerticalSpacing(5)
+        for index, (key, title, step, unit) in enumerate((
+                ("grip_width", "닫힘 목표", 1, " mm"),
+                ("transfer_seconds", "이송 시간", 0.1, " s"),
+                ("repeats", "반복 횟수", 1, " 회"),
+                ("mass_grams", "부품 질량", 50, " g"),
+                ("friction_coefficient", "마찰계수", 0.1, ""))):
+            row, column = divmod(index, 3)
+            conditions.setColumnStretch(column, 1)
+            conditions.addWidget(QLabel(title, objectName="caption"), row*2, column, Qt.AlignCenter)
+            conditions.addWidget(self.editor(key, step, unit), row*2+1, column)
+        conditions.addWidget(QLabel("최소 파지력 (이론)", objectName="caption"), 2, 2, Qt.AlignCenter)
+        self.force = QLabel(objectName="value")
+        self.force.setToolTip("정지한 부품에 필요한 양쪽 힘의 합 = 질량(kg) × 9.81 ÷ 마찰계수. 실제 힘의 명령이나 측정값이 아닙니다.")
+        conditions.addWidget(self.force, 3, 2, Qt.AlignCenter)
+        for key in ("mass_grams", "friction_coefficient"):
+            self.fields[key].valueChanged.connect(self.update_force)
+        self.update_force()
+        layout.addLayout(conditions)
+        layout.addWidget(QLabel("부품 폭 40 mm   ·   이송 시간은 상승 후 배치 직전까지의 설정값", objectName="caption"))
         self.start = QPushButton("이송 검증 시작", objectName="execute")
         self.start.setFixedHeight(44)
         self.start.setEnabled(False)
@@ -106,7 +98,7 @@ class ControlPanel(QTabWidget):
         layout.addWidget(QLabel("상승 ≥ 175 mm    ·    최종 위치 오차 ≤ 5 mm", objectName="caption"))
         self.table = QTableWidget(0, 5)
         self.table.setMinimumHeight(100)
-        self.table.setHorizontalHeaderLabels(["회차", "결과", "상승 mm", "오차 mm", "시간 s"])
+        self.table.setHorizontalHeaderLabels(["회차", "결과", "상승 mm", "오차 mm", "전체 s"])
         self.table.verticalHeader().hide()
         self.table.horizontalHeader().setSectionResizeMode(QHeaderView.Stretch)
         self.table.horizontalHeader().setSectionResizeMode(0, QHeaderView.ResizeToContents)
@@ -118,10 +110,45 @@ class ControlPanel(QTabWidget):
         self.table.setSelectionMode(QTableWidget.SingleSelection)
         layout.addWidget(self.table, 1)
         self.note = QLabel("회차를 선택하면 판정 근거가 표시됩니다.", objectName="caption")
-        self.note.setMinimumHeight(39)
+        self.note.setMinimumHeight(62)
         self.note.setWordWrap(True)
+        self.note.setToolTip("이송 중 최대 상대 오차는 그리퍼 중심에서 아래로 15 mm인 기준점과 부품 중심 사이의 최대 거리입니다.")
         layout.addWidget(self.note)
         return page
+
+    def editor(self, key, step, unit=""):
+        """원격 화면에서 직접 입력하거나 좌우 버튼으로 조건 하나를 조정한다."""
+        field = QDoubleSpinBox() if key in DECIMAL_FIELDS else QSpinBox()
+        if key in DECIMAL_FIELDS:
+            field.setDecimals(DECIMAL_FIELDS[key])
+        field.setLocale(QLocale.c())
+        field.setRange(*INPUT_RANGES[key])
+        field.setAlignment(Qt.AlignCenter)
+        field.setValue(getattr(Settings(), key))
+        field.setSingleStep(step)
+        field.setSuffix(unit)
+        field.setMinimumHeight(34)
+        field.setToolTip(f"{field.minimum()} ~ {field.maximum()}")
+        field.setButtonSymbols(QSpinBox.NoButtons)
+        self.fields[key] = field
+        editor = QWidget()
+        controls = QHBoxLayout(editor)
+        controls.setContentsMargins(0, 0, 0, 0)
+        controls.setSpacing(2)
+        for symbol, change in (("−", field.stepDown), ("+", field.stepUp)):
+            button = QPushButton(symbol, objectName="step")
+            button.setFixedSize(24, 34)
+            button.clicked.connect(change)
+            button.clicked.connect(field.lineEdit().deselect)
+            controls.addWidget(button)
+        controls.insertWidget(1, field)
+        self.editors.append(editor)
+        return editor
+
+    def update_force(self):
+        settings = Settings(mass_grams=self.fields["mass_grams"].value(),
+                            friction_coefficient=self.fields["friction_coefficient"].value())
+        self.force.setText(f"≈ {settings.minimum_static_force_newtons:.2f} N")
 
     def submit(self):
         self.pending = uuid4().hex
@@ -205,14 +232,21 @@ class ControlPanel(QTabWidget):
         if self.execution_log.selected_number is not None:
             self.select_round(row, 0)
         metrics = data["metrics"]
-        reason = data["reason"] or (
-            f"파지 폭 {metrics['gap_mm']:.1f} mm · 이송 중 최소 상승 {metrics['minimum_lift_mm']:.1f} mm"
-            f"\n복귀 최대 각도 오차 {metrics['home_error_deg']:.3f}°")
+        # 편집 중인 입력값과 선택한 회차의 관측 결과를 혼동하지 않도록 구분한다.
+        lines = []
+        if data["reason"]:
+            lines.append(data["reason"])
         if data.get("recovery_reason"):
-            reason += f"\n복구 중단 · {data['recovery_reason']}"
-        elif data["reason"] and "gap_mm" in metrics:
-            reason += f"\n실측 파지 폭 {metrics['gap_mm']:.1f} mm"
-        self.note.setText(reason)
+            lines.append(f"복구 중단 · {data['recovery_reason']}")
+        if "gap_mm" in metrics:
+            measured = f"실측 파지 폭 {metrics['gap_mm']:.2f} mm"
+            if "transfer_peak_offset_mm" in metrics:
+                measured += f" · 이송 중 최대 상대 오차 {metrics['transfer_peak_offset_mm']:.2f} mm"
+            lines.append(measured)
+        if not data["reason"]:
+            lines.append(f"이송 중 최소 상승 {metrics['minimum_lift_mm']:.1f} mm"
+                         f" · 복귀 각도 오차 {metrics['home_error_deg']:.3f}°")
+        self.note.setText("\n".join(lines))
 
     def refresh(self):
         connected = self.ready and time.monotonic() - self.last_seen < 2

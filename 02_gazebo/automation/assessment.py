@@ -66,6 +66,8 @@ def check_motion(stage, samples, settings, initial_height, metrics):
                          for frame in samples)
         metrics["max_slip_mm"] = max(metrics.get("max_slip_mm", 0), separation)
         if stage == "이송":
+            # 부품 중심과 그리퍼 기준점의 3차원 거리다. 회차 전체 최댓값과 구분한다.
+            metrics["transfer_peak_offset_mm"] = separation
             metrics["minimum_lift_mm"] = min(frame.part[2] for frame in samples) - initial_height
             if metrics["minimum_lift_mm"] < 170:
                 return "이송 중 높이 이탈"

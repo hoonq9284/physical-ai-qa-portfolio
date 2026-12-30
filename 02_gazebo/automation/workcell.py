@@ -6,6 +6,8 @@ from threading import Lock
 
 import rclpy
 from gz.msgs10.boolean_pb2 import Boolean
+from gz.msgs10.entity_pb2 import Entity
+from gz.msgs10.entity_factory_pb2 import EntityFactory
 from gz.msgs10.pose_pb2 import Pose
 from gz.msgs10.pose_v_pb2 import Pose_V
 from gz.transport13 import Node as GazeboNode
@@ -14,6 +16,7 @@ from sensor_msgs.msg import JointState
 from trajectory_msgs.msg import JointTrajectory
 
 from automation.assessment import Frame, ObservationError, check_samples
+from automation.part import part_description
 from automation.plan import PART_CENTER
 from services.joints import make_trajectory, read_positions
 
@@ -23,6 +26,8 @@ class Workcell:
         self.node = node
         self.joints = None
         self.joint_time = self.pose_time = 0
+        self.part_name = "orange_part"
+        self.part_properties = (200, 1.0)
         self.frames = deque(maxlen=2000)
         self.lock = Lock()
         self.commands = node.create_publisher(JointTrajectory, "/workcell_controller/joint_trajectory", 1)
@@ -38,18 +43,21 @@ class Workcell:
 
     def observe_world(self, message):
         # 이 모델의 원점은 월드 원점이다. 부품은 모델 위치, 손가락은 팔 모델 기준 링크 위치다.
+        part_name = self.part_name
         points = {}
         for pose in message.pose:
-            if pose.name in ("orange_part", "left_finger", "right_finger"):
+            if pose.name in (part_name, "left_finger", "right_finger"):
                 points[pose.name] = tuple(1000 * value for value in
                                           (pose.position.x, pose.position.y, pose.position.z))
         if len(points) != 3 or not all(isfinite(number) for point in points.values() for number in point):
             return
         stamp = message.header.stamp
-        frame = Frame(stamp.sec + stamp.nsec / 1e9, points["orange_part"],
+        frame = Frame(stamp.sec + stamp.nsec / 1e9, points[part_name],
                       points["left_finger"], points["right_finger"])
         # Gazebo 수신 스레드와 ROS 실행 스레드가 동시에 같은 표본을 변경하지 않게 한다.
         with self.lock:
+            if part_name != self.part_name:
+                return
             # 월드 시간이 초기화된 경우 기존 회차의 표본과 뒤섞지 않는다.
             if self.frames and frame.seconds < self.frames[-1].seconds:
                 self.frames.clear()
@@ -96,12 +104,44 @@ class Workcell:
         with self.lock:
             return self.frames[-1]
 
+    def configure_part(self, settings):
+        """질량이나 마찰계수가 달라질 때만 Gazebo에서 실물 모델을 교체한다."""
+        properties = (settings.mass_grams, settings.friction_coefficient)
+        if properties == self.part_properties:
+            return
+        old = self.part_name
+        new = "orange_part_alt" if old == "orange_part" else "orange_part"
+        factory = EntityFactory(sdf=part_description(new, settings), allow_renaming=False)
+
+        def request(action, message):
+            ok, result = self.gazebo.request("/world/workcell/" + action + "/blocking",
+                                             message, type(message), Boolean, 2000)
+            return ok and result.data
+
+        # 새 부품을 먼저 만든다. 생성에 실패하더라도 기존 부품은 남는다.
+        if not request("create", factory):
+            raise ObservationError("실습 부품 생성 실패")
+        if not request("remove", Entity(name=old, type=Entity.MODEL)):
+            request("remove", Entity(name=new, type=Entity.MODEL))
+            raise ObservationError("기존 부품 제거 실패")
+        with self.lock:
+            self.part_name = new
+            self.part_properties = properties
+            self.pose_time = 0
+        # 이전 부품 표본으로 새 시험을 시작하지 않는다.
+        deadline = time.monotonic() + 2
+        while not self.pose_time:
+            rclpy.spin_once(self.node, timeout_sec=0.01)
+            if time.monotonic() > deadline:
+                raise ObservationError("교체된 부품 위치 수신 시간 초과")
+
     def prepare(self, settings):
+        self.configure_part(settings)
         # 회차별로 독립적인 초기 조건을 만든다. 이후에는 중력과 접촉으로만 부품이 움직인다.
         for name, x, y, height in (
             ("pick_zone", settings.pick_x, settings.pick_y, 750.3),
             ("place_zone", settings.place_x, settings.place_y, 750.3),
-            ("orange_part", settings.pick_x, settings.pick_y, PART_CENTER + 0.1),
+            (self.part_name, settings.pick_x, settings.pick_y, PART_CENTER + 0.1),
         ):
             request = Pose(name=name)
             request.position.x, request.position.y, request.position.z = x/1000, y/1000, height/1000

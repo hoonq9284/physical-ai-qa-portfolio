@@ -6,5 +6,5 @@ RUN apt-get update && DEBIAN_FRONTEND=noninteractive apt-get install -y --no-ins
     ros-jazzy-joint-state-broadcaster ros-jazzy-joint-trajectory-controller \
     ros-jazzy-ros2controlcli \
     xvfb x11vnc novnc websockify libgl1-mesa-dri fonts-dejavu-core \
-    fonts-nanum python3-pyqt5 xdotool && rm -rf /var/lib/apt/lists/*
+    fonts-nanum python3-pyqt5 python3-numpy xdotool && rm -rf /var/lib/apt/lists/*
 WORKDIR /workcell
