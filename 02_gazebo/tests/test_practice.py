@@ -113,6 +113,25 @@ class PracticeTest(unittest.TestCase):
         self.assertEqual(cell.part_properties, (300, 1.0))
         self.assertIsNone(cell.pending_replacement)
 
+    def test_pose_timeout_after_lost_removal_response(self):
+        """제거 응답 유실과 위치 수신 지연이 겹쳐도 다음 시험에서 유일한 부품을 지우지 않는다."""
+        with patch("automation.workcell.GazeboNode"):
+            cell = Workcell(Mock())
+        remaining = Scene()
+        remaining.model.add(name="orange_part_alt")
+        cell.pending_replacement = ("orange_part_alt", (300, 1.0))
+        cell.gazebo.request.return_value = (True, remaining)
+        with patch("automation.workcell.rclpy.spin_once"), \
+                patch("automation.workcell.time.monotonic", side_effect=[0, 3]), \
+                self.assertRaisesRegex(ObservationError, "위치 수신 시간 초과"):
+            cell.configure_part(Settings(mass_grams=300))
+        self.assertEqual(cell.part_name, "orange_part_alt")
+        self.assertIsNone(cell.pending_replacement)
+        # 위치 수신이 돌아오고 같은 설정으로 재요청하면 추가 제거·생성이 없어야 한다.
+        cell.pose_time = 1
+        cell.configure_part(Settings(mass_grams=300))
+        cell.gazebo.request.assert_called_once()
+
     def test_creation_not_visible(self):
         """생성이 확인되지 않은 채 시간이 지나면 기존 부품을 지우지 않는다."""
         with patch("automation.workcell.GazeboNode"):

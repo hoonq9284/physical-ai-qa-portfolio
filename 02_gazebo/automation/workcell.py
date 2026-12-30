@@ -165,11 +165,13 @@ class Workcell:
         if not self.remove_part(old):
             self.reconcile_parts()
             raise ObservationError("기존 부품 제거 확인 실패 · 이번 시험 중단")
-        self.pending_replacement = None
         self.activate_part(new, properties)
 
     def activate_part(self, new, properties):
         with self.lock:
+            # 실물이 하나로 확정된 순간 정리 대상을 해제한다. 위치 수신이 늦어져도
+            # 다음 요청이 현재 사용하는 부품을 교체 잔여물로 판단하면 안 된다.
+            self.pending_replacement = None
             self.part_name = new
             self.part_properties = properties
             self.frames.clear()
