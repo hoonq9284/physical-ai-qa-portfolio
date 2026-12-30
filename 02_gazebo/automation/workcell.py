@@ -6,10 +6,12 @@ from threading import Lock
 
 import rclpy
 from gz.msgs10.boolean_pb2 import Boolean
+from gz.msgs10.empty_pb2 import Empty
 from gz.msgs10.entity_pb2 import Entity
 from gz.msgs10.entity_factory_pb2 import EntityFactory
 from gz.msgs10.pose_pb2 import Pose
 from gz.msgs10.pose_v_pb2 import Pose_V
+from gz.msgs10.scene_pb2 import Scene
 from gz.transport13 import Node as GazeboNode
 from rclpy.qos import qos_profile_sensor_data
 from sensor_msgs.msg import JointState
@@ -28,6 +30,7 @@ class Workcell:
         self.joint_time = self.pose_time = 0
         self.part_name = "orange_part"
         self.part_properties = (200, 1.0)
+        self.pending_replacement = None
         self.frames = deque(maxlen=2000)
         self.lock = Lock()
         self.commands = node.create_publisher(JointTrajectory, "/workcell_controller/joint_trajectory", 1)
@@ -104,8 +107,47 @@ class Workcell:
         with self.lock:
             return self.frames[-1]
 
+    def remove_part(self, name):
+        message = Entity(name=name, type=Entity.MODEL)
+        ok, result = self.gazebo.request("/world/workcell/remove/blocking", message,
+                                         Entity, Boolean, 2000)
+        return ok and result.data
+
+    def scene_names(self):
+        ok, scene = self.gazebo.request("/world/workcell/scene/info", Empty(), Empty, Scene, 2000)
+        if not ok:
+            raise ObservationError("교체 후 부품 목록 확인 실패")
+        return {model.name for model in scene.model}
+
+    def wait_for_part(self, name, present):
+        # blocking 서비스 응답 직후에도 장면 목록은 직전 물리 프레임일 수 있다.
+        deadline = time.monotonic() + 1
+        while (name in self.scene_names()) != present:
+            if time.monotonic() >= deadline:
+                raise ObservationError("부품 목록 갱신 시간 초과 · 다음 시험에서 상태 재확인")
+            time.sleep(0.02)
+
+    def reconcile_parts(self):
+        """제거 응답이 유실될 수 있다. 실제로 둘 다 남았을 때만 새 부품을 제거한다."""
+        new, properties = self.pending_replacement
+        names = self.scene_names()
+        if self.part_name in names:
+            if new in names:
+                if not self.remove_part(new):
+                    raise ObservationError("기존 부품 제거 및 새 부품 정리 실패 · 다음 시험에서 정리 재시도")
+                self.wait_for_part(new, present=False)
+        elif new in names:
+            # 기존 부품이 이미 사라진 경우에는 남은 부품을 유지하고 관측 대상을 맞춘다.
+            self.activate_part(new, properties)
+        else:
+            raise ObservationError("교체 후 부품 없음 · 시뮬레이터 재시작 필요")
+        self.pending_replacement = None
+
     def configure_part(self, settings):
         """질량이나 마찰계수가 달라질 때만 Gazebo에서 실물 모델을 교체한다."""
+        # 이전 교체가 불확실하면 동일한 설정으로 다시 실행할 때도 정리를 먼저 끝낸다.
+        if self.pending_replacement is not None:
+            self.reconcile_parts()
         properties = (settings.mass_grams, settings.friction_coefficient)
         if properties == self.part_properties:
             return
@@ -113,20 +155,24 @@ class Workcell:
         new = "orange_part_alt" if old == "orange_part" else "orange_part"
         factory = EntityFactory(sdf=part_description(new, settings), allow_renaming=False)
 
-        def request(action, message):
-            ok, result = self.gazebo.request("/world/workcell/" + action + "/blocking",
-                                             message, type(message), Boolean, 2000)
-            return ok and result.data
-
-        # 새 부품을 먼저 만든다. 생성에 실패하더라도 기존 부품은 남는다.
-        if not request("create", factory):
+        # 생성 응답을 받지 못한 경우도 다음 실행에서 실제 생성 여부를 확인한다.
+        self.pending_replacement = (new, properties)
+        ok, result = self.gazebo.request("/world/workcell/create/blocking", factory,
+                                         EntityFactory, Boolean, 2000)
+        if not ok or not result.data:
             raise ObservationError("실습 부품 생성 실패")
-        if not request("remove", Entity(name=old, type=Entity.MODEL)):
-            request("remove", Entity(name=new, type=Entity.MODEL))
-            raise ObservationError("기존 부품 제거 실패")
+        self.wait_for_part(new, present=True)
+        if not self.remove_part(old):
+            self.reconcile_parts()
+            raise ObservationError("기존 부품 제거 확인 실패 · 이번 시험 중단")
+        self.pending_replacement = None
+        self.activate_part(new, properties)
+
+    def activate_part(self, new, properties):
         with self.lock:
             self.part_name = new
             self.part_properties = properties
+            self.frames.clear()
             self.pose_time = 0
         # 이전 부품 표본으로 새 시험을 시작하지 않는다.
         deadline = time.monotonic() + 2

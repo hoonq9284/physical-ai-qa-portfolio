@@ -18,6 +18,8 @@ services:
       retries: 30
     # 원격 화면은 이 Mac에서만 접근한다. viewer가 같은 네트워크를 쓴다.
     ports: ["127.0.0.1:6080:6080"]
+    # 재시작할 때 카메라 화면의 잠금 파일과 이전 준비 신호를 함께 비운다.
+    tmpfs: ["/tmp"]
     ipc: shareable
 
   viewer:

@@ -8,6 +8,8 @@ from unittest.mock import Mock, patch
 from xml.etree import ElementTree
 
 from PyQt5.QtWidgets import QApplication
+from gz.msgs10.boolean_pb2 import Boolean
+from gz.msgs10.scene_pb2 import Scene
 from automation.assessment import Frame, ObservationError, check_motion
 from automation.part import part_description
 from automation.plan import Settings, sequence
@@ -62,6 +64,78 @@ class PracticeTest(unittest.TestCase):
         cell.gazebo.request.assert_called_once()
         self.assertEqual(cell.part_name, "orange_part")
         self.assertEqual(cell.part_properties, (200, 1.0))
+
+    def test_cleanup_before_retry(self):
+        """두 제거가 실패하면 기존 설정을 다시 요청해도 정리 전에는 이송을 허용하지 않는다."""
+        with patch("automation.workcell.GazeboNode"):
+            cell = Workcell(Mock())
+        both = Scene()
+        for name in ("orange_part", "orange_part_alt"):
+            both.model.add(name=name)
+        original = Scene()
+        original.model.add(name="orange_part")
+        success = (True, Boolean(data=True))
+        failure = (False, None)
+        cell.gazebo.request.side_effect = [
+            success, (True, original), (True, both),  # 생성 직후 한 프레임 늦게 새 부품이 보인다.
+            failure, (True, both), failure,           # 기존·새 부품 제거 모두 실패
+            (True, both), failure,                   # 같은 설정으로 복구해도 정리가 먼저다
+            (True, both), success, (True, both), (True, original),  # 제거 반영 확인
+        ]
+        with patch("automation.workcell.part_description", return_value="<sdf/>"):
+            for settings in (Settings(mass_grams=300), Settings()):
+                with self.assertRaisesRegex(ObservationError, "새 부품 정리 실패"):
+                    cell.configure_part(settings)
+                self.assertIsNotNone(cell.pending_replacement)
+            cell.configure_part(Settings())
+        removals = [call.args[1].name for call in cell.gazebo.request.call_args_list
+                    if call.args[0].endswith("/remove/blocking")]
+        self.assertEqual(removals, ["orange_part"] + ["orange_part_alt"] * 3)
+        self.assertIsNone(cell.pending_replacement)
+        self.assertEqual(cell.part_name, "orange_part")
+        self.assertEqual(cell.part_properties, (200, 1.0))
+
+    def test_remove_response_lost(self):
+        """실제로 교체되었지만 응답만 유실됐다면 남은 한 개를 지우지 않는다."""
+        with patch("automation.workcell.GazeboNode"):
+            cell = Workcell(Mock())
+        remaining = Scene()
+        remaining.model.add(name="orange_part_alt")
+        cell.gazebo.request.side_effect = [
+            (True, Boolean(data=True)), (True, remaining), (False, None), (True, remaining)]
+        with patch("automation.workcell.part_description", return_value="<sdf/>"), \
+                patch("automation.workcell.rclpy.spin_once",
+                      side_effect=lambda *args, **kwargs: setattr(cell, "pose_time", 1)):
+            with self.assertRaisesRegex(ObservationError, "이번 시험 중단"):
+                cell.configure_part(Settings(mass_grams=300))
+        self.assertEqual(cell.gazebo.request.call_count, 4)
+        self.assertEqual(cell.part_name, "orange_part_alt")
+        self.assertEqual(cell.part_properties, (300, 1.0))
+        self.assertIsNone(cell.pending_replacement)
+
+    def test_creation_not_visible(self):
+        """생성이 확인되지 않은 채 시간이 지나면 기존 부품을 지우지 않는다."""
+        with patch("automation.workcell.GazeboNode"):
+            cell = Workcell(Mock())
+        cell.gazebo.request.side_effect = [(True, Boolean(data=True)), (True, Scene())]
+        with patch("automation.workcell.part_description", return_value="<sdf/>"), \
+                patch("automation.workcell.time.monotonic", side_effect=[0, 2]), \
+                self.assertRaisesRegex(ObservationError, "갱신 시간 초과"):
+            cell.configure_part(Settings(mass_grams=300))
+        self.assertIsNotNone(cell.pending_replacement)
+        self.assertEqual(cell.gazebo.request.call_count, 2)
+
+    def test_cleanup_requires_scene(self):
+        """목록 조회에 실패하거나 두 부품이 모두 없으면 제거·생성 명령을 보내지 않는다."""
+        with patch("automation.workcell.GazeboNode"):
+            cell = Workcell(Mock())
+        cell.pending_replacement = ("orange_part_alt", (300, 1.0))
+        cell.gazebo.request.side_effect = [(False, None), (True, Scene())]
+        for reason in ("목록 확인 실패", "부품 없음"):
+            with self.assertRaisesRegex(ObservationError, reason):
+                cell.configure_part(Settings())
+            self.assertIsNotNone(cell.pending_replacement)
+        self.assertEqual(cell.gazebo.request.call_count, 2)
 
     def test_measure_transfer_only(self):
         """상승 때의 오차가 커도 이송 구간의 최댓값은 이송 표본에서만 구한다."""

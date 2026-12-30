@@ -1,16 +1,16 @@
 #!/usr/bin/env bash
 set -eo pipefail
-rm -f /tmp/ready /tmp/camera-display
+rm -f /tmp/ready
 # Xacro는 반복되는 부품 정의와 계산식을 펼쳐 시뮬레이터에 전달할 파일을 만든다.
 xacro models/workcell.sdf.xacro > /tmp/workcell.sdf
 xacro models/arm.urdf.xacro > /tmp/arm.urdf
 
-# 서버는 그래픽 없이 실행한다. /clock을 통해 ROS 제어기와 Gazebo의 시계를 맞춘다.
-# 가상 카메라가 화면 없는 서버에서도 깊이 영상을 렌더링하도록 한다.
-# 컨테이너 재시작 시 이전 화면의 잠금 파일을 피해 빈 번호를 자동 선택한다.
-Xvfb -displayfd 3 -screen 0 320x240x24 -nolisten tcp 3>/tmp/camera-display &
-timeout 10 bash -c 'until test -s /tmp/camera-display; do sleep 0.1; done'
-export DISPLAY=":$(cat /tmp/camera-display)"
+# viewer와 네트워크를 공유하므로 화면 번호를 분리한다. :1은 조작 화면 전용이다.
+export DISPLAY=:90
+Xvfb "$DISPLAY" -screen 0 320x240x24 -nolisten tcp &
+camera_pid=$!
+timeout 10 bash -c 'until xdotool getdisplaygeometry >/dev/null 2>&1; do sleep 0.1; done'
+kill -0 "$camera_pid"
 LIBGL_ALWAYS_SOFTWARE=1 LP_NUM_THREADS=2 gz sim -s -r /tmp/workcell.sdf &
 ros2 run ros_gz_bridge parameter_bridge '/clock@rosgraph_msgs/msg/Clock[gz.msgs.Clock' \
     '/workcell/depth@sensor_msgs/msg/Image[gz.msgs.Image' &
