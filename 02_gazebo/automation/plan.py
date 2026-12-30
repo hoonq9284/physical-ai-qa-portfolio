@@ -13,18 +13,31 @@ class Settings:
     place_y: int = -170
     grip_width: int = 36
     repeats: int = 1
+    transfer_seconds: float = 3.4
+    mass_grams: int = 200
+    friction_coefficient: float = 1.0
+
+    @property
+    def minimum_static_force_newtons(self):
+        """정지한 부품 양쪽에 필요한 수직항력의 합(N). 시뮬레이터의 힘 측정값은 아니다."""
+        return self.mass_grams / 1000 * 9.81 / self.friction_coefficient
 
     def __post_init__(self):
         for key, (low, high) in INPUT_RANGES.items():
             value = getattr(self, key)
-            if type(value) is not int or not low <= value <= high:
+            allowed = (int, float) if key in DECIMAL_FIELDS else (int,)
+            if type(value) not in allowed or not low <= value <= high:
                 raise ValueError(f"{key} 허용 범위 {low}~{high}")
+            if key in DECIMAL_FIELDS and round(value, DECIMAL_FIELDS[key]) != value:
+                raise ValueError(f"{key} 소수점 {DECIMAL_FIELDS[key]}자리까지 입력")
 
 
 # 접근과 복귀에 여유가 있는 두 구역으로 제한한다. 자유 공간의 충돌 검사는 수행하지 않는다.
+DECIMAL_FIELDS = {"transfer_seconds": 1, "friction_coefficient": 2}
 INPUT_RANGES = dict(pick_x=(490, 520), pick_y=(100, 220),
                     place_x=(490, 520), place_y=(-220, -100),
-                    grip_width=(30, 60), repeats=(1, 10))
+                    grip_width=(30, 60), repeats=(1, 10), transfer_seconds=(0.5, 5.0),
+                    mass_grams=(50, 1000), friction_coefficient=(0.01, 1.0))
 PART_CENTER = 780  # 상판 750 + 부품 높이의 절반 30
 GRASP_CENTER = 795  # 손가락 하단이 작업대에서 7.5mm 떨어진다.
 TRAVEL_CENTER = 980
@@ -67,7 +80,7 @@ def sequence(settings):
         ("하강", vertical_pose(*source, GRASP_CENTER, 68), 1.6),
         ("파지", vertical_pose(*source, GRASP_CENTER, width), 1.1),
         ("상승", vertical_pose(*source, TRAVEL_CENTER, width), 1.6),
-        ("이송", vertical_pose(*destination, TRAVEL_CENTER, width), 3.4),
+        ("이송", vertical_pose(*destination, TRAVEL_CENTER, width), settings.transfer_seconds),
         # 작업대에 강제로 누르지 않도록 3mm 위에서 멈추고 폭을 연다.
         ("배치", vertical_pose(*destination, GRASP_CENTER + 3, width), 1.6),
         ("해제", vertical_pose(*destination, GRASP_CENTER + 3, 68), 1.1),

@@ -5,9 +5,15 @@ rm -f /tmp/ready
 xacro models/workcell.sdf.xacro > /tmp/workcell.sdf
 xacro models/arm.urdf.xacro > /tmp/arm.urdf
 
-# 서버는 그래픽 없이 실행한다. /clock을 통해 ROS 제어기와 Gazebo의 시계를 맞춘다.
-gz sim -s -r /tmp/workcell.sdf &
-ros2 run ros_gz_bridge parameter_bridge '/clock@rosgraph_msgs/msg/Clock[gz.msgs.Clock' &
+# viewer와 네트워크를 공유하므로 화면 번호를 분리한다. :1은 조작 화면 전용이다.
+export DISPLAY=:90
+Xvfb "$DISPLAY" -screen 0 320x240x24 -nolisten tcp &
+camera_pid=$!
+timeout 10 bash -c 'until xdotool getdisplaygeometry >/dev/null 2>&1; do sleep 0.1; done'
+kill -0 "$camera_pid"
+LIBGL_ALWAYS_SOFTWARE=1 LP_NUM_THREADS=2 gz sim -s -r /tmp/workcell.sdf &
+ros2 run ros_gz_bridge parameter_bridge '/clock@rosgraph_msgs/msg/Clock[gz.msgs.Clock' \
+    '/workcell/depth@sensor_msgs/msg/Image[gz.msgs.Image' &
 ros2 run robot_state_publisher robot_state_publisher --ros-args -p robot_description:="$(cat /tmp/arm.urdf)" -p use_sim_time:=true &
 
 # 로봇을 삽입하면 모델에 연결된 gz_ros2_control 플러그인이 제어기 관리자를 만든다.

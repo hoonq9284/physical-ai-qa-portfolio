@@ -4,8 +4,8 @@ QWidget { background: #101b2c; color: #e3effa; font: 15px "NanumGothic"; }
 #caption { color: #a7bed3; font-size: 14px; }
 #status { color: #70ecdf; background: #133541; padding: 11px; border-radius: 6px; }
 #value { color: #80e3d8; font: 15px "DejaVu Sans"; }
-QSpinBox { background: #0c1624; border: 1px solid #415672; border-radius: 5px; font: 15px "DejaVu Sans"; }
-QSpinBox:focus { border-color: #69d7ce; }
+QSpinBox, QDoubleSpinBox { background: #0c1624; border: 1px solid #415672; border-radius: 5px; font: 15px "DejaVu Sans"; }
+QSpinBox:focus, QDoubleSpinBox:focus { border-color: #69d7ce; }
 QPushButton { background: #293e57; border-radius: 6px; font-weight: bold; }
 #step { font: 18px "DejaVu Sans"; }
 QPushButton:hover { background: #375574; }
@@ -14,7 +14,7 @@ QPushButton:pressed { background: #496882; }
 #execute:hover { background: #78f1df; }
 QPushButton:disabled, #execute:disabled { background: #243246; color: #8093af; }
 QTabWidget::pane { border: 0; }
-QTabBar::tab { width: 252px; height: 40px; color: #a7bed3; background: #152439; border-bottom: 3px solid #203550; }
+QTabBar::tab { width: 168px; height: 40px; color: #a7bed3; background: #152439; border-bottom: 3px solid #203550; }
 QTabBar::tab:selected { color: #80e3d8; border-bottom-color: #54d6c9; font-weight: bold; }
 QTableWidget { border: 1px solid #30445e; gridline-color: #273e56; font-size: 13px; selection-background-color: #234466; }
 QHeaderView::section { background: #1d314b; border: 0; padding: 7px 3px; color: #bbd0df; font-size: 13px; }
@@ -30,3 +30,5 @@ QScrollBar:vertical { width: 12px; background: #101c2d; }
 QScrollBar::handle:vertical { background: #496481; border-radius: 5px; min-height: 22px; }
 QScrollBar::add-line:vertical, QScrollBar::sub-line:vertical { height: 0; }
 QScrollBar::add-page:vertical, QScrollBar::sub-page:vertical { background: none; }
+#cameraMode { padding: 8px 4px; font-size: 14px; color: #b8cde1; border: 1px solid #354e68; }
+#cameraMode:checked { background: #144553; color: #8ef5e4; border: 1px solid #4db6ae; }
