@@ -81,6 +81,20 @@
     </xacro:macro>
     <xacro:station name="pick_zone" x="0.492" y="0.133" color="0.055 0.24 0.45"/>
     <xacro:station name="place_zone" x="0.52" y="-0.17" color="0.02 0.62 0.43"/>
+    <!-- 거리 기반 객체 분리 실습. 이송 구역 밖의 고정 시편 3개는 색과 형상이 같다.
+         Y 중심 간격 52/72mm에서 너비 40mm를 빼면 표면 사이 틈은 12/32mm다. -->
+    <xacro:macro name="inspection_part" params="name y">
+      <model name="${name}">
+        <static>true</static>
+        <pose>0.705 ${y} 0.765 0 0 0</pose>
+        <link name="sample">
+          <xacro:box name="block" center="0 0 0" size="0.06 0.04 0.03" color="0.64 0.43 0.95"/>
+        </link>
+      </model>
+    </xacro:macro>
+    <xacro:inspection_part name="inspection_left" y="0.002"/>
+    <xacro:inspection_part name="inspection_middle" y="-0.050"/>
+    <xacro:inspection_part name="inspection_right" y="-0.122"/>
     <!-- 60 × 40 × 60mm, 0.2kg인 자유 물체. 관성 모멘트는 m(a²+b²)/12로 계산한다. -->
     <model name="orange_part">
       <pose>0.492 0.133 0.78 0 0 0</pose>
