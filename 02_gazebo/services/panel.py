@@ -10,7 +10,7 @@ from PyQt5.QtCore import QLocale, Qt, QTimer
 from PyQt5.QtGui import QColor, QWindow
 from PyQt5.QtWidgets import (
     QApplication, QGridLayout, QHBoxLayout, QHeaderView, QLabel, QPushButton, QSpinBox, QDoubleSpinBox,
-    QShortcut, QSplitter, QTableWidget, QTableWidgetItem, QTabWidget, QVBoxLayout, QWidget,
+    QShortcut, QSplitter, QStackedWidget, QTableWidget, QTableWidgetItem, QTabWidget, QVBoxLayout, QWidget,
 )
 from std_msgs.msg import String
 
@@ -18,6 +18,7 @@ from automation.plan import DECIMAL_FIELDS, INPUT_RANGES, Settings
 from services.execution_log import ExecutionLog
 from services.manual import ManualControl
 from services.depth import DepthPanel
+from services.cloud_view import CloudPanel
 
 
 class ControlPanel(QTabWidget):
@@ -37,7 +38,9 @@ class ControlPanel(QTabWidget):
         self.manual = ManualControl(node)
         self.addTab(self.manual, "관절 수동 조작")
         self.addTab(DepthPanel(node), "깊이 카메라")
-        # 세 탭은 하나의 ROS 노드를 공유한다. 탭을 바꿔도 상태와 결과를 수신한다.
+        self.cloud = CloudPanel()
+        self.addTab(self.cloud, "포인트 클라우드")
+        # 탭을 바꿔도 자동 이송의 상태와 결과를 수신한다.
         self.timer = QTimer(self)
         self.timer.timeout.connect(self.refresh)
         self.timer.start(50)
@@ -282,9 +285,15 @@ class WorkcellWindow(QSplitter):
         row.setContentsMargins(0, 0, 0, 0)
         row.setSpacing(0)
         # Gazebo의 원래 3D 창을 포함해 경계선을 옮길 때 렌더링 영역도 함께 바뀐다.
-        row.addWidget(QWidget.createWindowContainer(gazebo_window), 1)
+        # 카메라가 측정한 점을 넓게 볼 수 있게 왼쪽 화면만 교체한다.
+        self.views = QStackedWidget()
+        self.views.addWidget(QWidget.createWindowContainer(gazebo_window))
+        row.addWidget(self.views, 1)
         self.execution_log = ExecutionLog()
         self.panel = ControlPanel(node, self.execution_log)
+        self.views.addWidget(self.panel.cloud.canvas)
+        self.panel.currentChanged.connect(
+            lambda index: self.views.setCurrentIndex(int(self.panel.widget(index) is self.panel.cloud)))
         row.addWidget(self.panel)
         self.addWidget(self.workspace)
         self.addWidget(self.execution_log)
