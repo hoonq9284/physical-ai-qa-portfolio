@@ -8,7 +8,7 @@ from gz.msgs10.pointcloud_packed_pb2 import PointCloudPacked
 from PyQt5.QtWidgets import QApplication
 
 from services.cloud_view import CloudPanel, rasterize, view_axes
-from services.point_cloud import ARM, OTHER, SIDE, TABLE, TOP, classify, read_positions
+from services.point_cloud import ARM, OTHER, SIDE, TABLE, TOP, PointCloud, classify, read_positions
 
 INTRINSICS = (358.28445, 0, 160, 0, 358.28445, 120, 0, 0, 1)
 
@@ -84,6 +84,41 @@ class PointCloudTest(unittest.TestCase):
             image = rasterize(pixels[::step], colors[::step], 10, 10, 3)
             self.assertEqual(image.pixel(5, 5), 0xff123456)
 
+    def test_late_frame_after_reopen(self):
+        """탭을 닫고 다시 연 뒤 이전 구독에서 도착한 메시지는 표시하지 않는다."""
+        os.environ.setdefault("QT_QPA_PLATFORM", "offscreen")
+        application = QApplication.instance() or QApplication([])
+        panel = CloudPanel()
+        self.addCleanup(panel.close)
+        self.addCleanup(panel.canvas.close)
+        with patch("services.cloud_view.GazeboNode") as stream:
+            panel.show()
+            old_callback = stream.return_value.subscribe.call_args.args[2]
+            panel.hide()
+            panel.show()
+            old_callback(sample())
+            panel.refresh()
+            self.assertIsNone(panel.canvas.frame)
+            stream.return_value.subscribe.call_args.args[2](sample())
+            panel.refresh()
+            self.assertIsNotNone(panel.canvas.frame)
+
+    def test_fixed_table_while_arm_moves(self):
+        """팔 높이만 바뀐 두 영상에서 작업대의 점은 같은 화면 좌표에 있어야 한다."""
+        os.environ.setdefault("QT_QPA_PLATFORM", "offscreen")
+        application = QApplication.instance() or QApplication([])
+        panel = CloudPanel()
+        self.addCleanup(panel.close)
+        self.addCleanup(panel.canvas.close)
+        positions = []
+        with patch("services.cloud_view.rasterize", wraps=rasterize) as draw:
+            for height in (450, 650):
+                points = np.array([[640, 0, 0], [420, 100, height]], dtype=np.float32)
+                panel.canvas.set_frame(PointCloud(2, points, np.array([TABLE, ARM]), ""))
+                panel.canvas.grab()
+                positions.append(draw.call_args.args[0][0, :2].copy())
+        np.testing.assert_allclose(positions[0], positions[1], atol=1e-4)
+
     def test_switch_filter_and_clear(self):
         """필터와 시점 전환, 수신 중단 시 잔상 제거, 탭 종료 시 구독 해제를 확인한다."""
         os.environ.setdefault("QT_QPA_PLATFORM", "offscreen")
@@ -94,7 +129,7 @@ class PointCloudTest(unittest.TestCase):
         with patch("services.cloud_view.GazeboNode") as stream:
             panel.show()
             panel.intrinsics = INTRINSICS
-            panel.receive(sample())
+            stream.return_value.subscribe.call_args.args[2](sample())
             panel.refresh()
             panel.buttons.buttons()[1].click()
             self.assertEqual(panel.numbers[3].text(), "443")

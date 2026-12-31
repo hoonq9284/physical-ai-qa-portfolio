@@ -1,4 +1,5 @@
 """점군을 마우스로 돌려 보는 Qt 화면. 작업대와 부품의 좌표는 변경하지 않는다."""
+from functools import partial
 from math import cos, radians, sin
 from threading import Lock
 import time
@@ -65,6 +66,7 @@ class CloudCanvas(QWidget):
     def reset_view(self):
         self.yaw, self.elevation, self.zoom = 140, 32, 1.0
         self.pan = QPointF()
+        self.origin = None
         self.update()
 
     def set_frame(self, frame):
@@ -75,8 +77,6 @@ class CloudCanvas(QWidget):
             selection = frame.selection(self.mode)
             self.points = frame.positions[selection]
             self.colors = PALETTE[frame.regions[selection]]
-            if len(self.points):
-                self.origin = (self.points.min(axis=0) + self.points.max(axis=0)) / 2
         self.update()
 
     def mousePressEvent(self, event):
@@ -114,6 +114,10 @@ class CloudCanvas(QWidget):
             message = "포인트 클라우드 수신 대기" if self.frame is None else "표시할 점이 없습니다"
             painter.drawText(self.rect(), Qt.AlignCenter, message)
             return
+        # 전체 보기에서는 최초의 중심을 유지해 팔이 움직여도 작업대가 흔들리지 않는다.
+        # 부품 확대 모드는 화면을 벗어나지 않도록 현재 부품을 따라간다.
+        if self.origin is None or self.mode != MODES[0]:
+            self.origin = (self.points.min(axis=0) + self.points.max(axis=0)) / 2
         axes = view_axes(self.yaw, self.elevation)
         # 모드마다 기준 배율을 고정해 회전할 때 물체 크기가 달라지지 않게 한다.
         overview = self.mode == MODES[0]
@@ -122,8 +126,8 @@ class CloudCanvas(QWidget):
         projected = (self.points - self.origin) @ axes.T
         for index, (dimension, offset) in enumerate(((self.width(), self.pan.x()), (self.height(), self.pan.y()))):
             coordinates = projected[:, index]
-            midpoint = (coordinates.min() + coordinates.max()) / 2
-            coordinates -= midpoint
+            if not overview:
+                coordinates -= (coordinates.min() + coordinates.max()) / 2
             coordinates *= scale
             coordinates += dimension/2 + offset
         size = 1 if overview and self.zoom <= 1.25 else (2 if overview else 5)
@@ -160,6 +164,7 @@ class CloudPanel(QWidget):
         self.canvas = CloudCanvas()
         self.stream = None
         self.lock = Lock()
+        self.subscription_id = None
         self.pending = None
         self.intrinsics = ()
         self.last_received = 0
@@ -234,31 +239,40 @@ class CloudPanel(QWidget):
         super().showEvent(event)
         if self.stream is None:
             self.stream = GazeboNode()
-            self.stream.subscribe(CameraInfo, CAMERA_TOPIC, self.settings)
-            self.stream.subscribe(PointCloudPacked, POINT_TOPIC, self.receive)
+            # 구독마다 별도 식별자를 발급해 이전 탭에서 늦게 도착한 데이터와 구분한다.
+            with self.lock:
+                self.subscription_id = object()
+                self.pending = None
+                self.intrinsics = ()
+            self.stream.subscribe(CameraInfo, CAMERA_TOPIC, partial(self.settings, self.subscription_id))
+            self.stream.subscribe(PointCloudPacked, POINT_TOPIC, partial(self.receive, self.subscription_id))
         self.timer.start(50)
 
     def hideEvent(self, event):
         self.timer.stop()
+        with self.lock:
+            self.subscription_id = None
+            self.pending = None
+            self.intrinsics = ()
         if self.stream is not None:
             self.stream.unsubscribe(POINT_TOPIC)
             self.stream.unsubscribe(CAMERA_TOPIC)
             self.stream = None
-        with self.lock:
-            self.pending = None
-            self.intrinsics = ()
         self.last_received = 0
         self.display(None)
         self.status.setText("수신 대기")
         super().hideEvent(event)
 
-    def settings(self, message):
+    def settings(self, subscription_id, message):
         with self.lock:
+            if subscription_id is not self.subscription_id:
+                return
             self.intrinsics = tuple(message.intrinsics.k) if (message.width, message.height) == (320, 240) else ()
 
-    def receive(self, message):
+    def receive(self, subscription_id, message):
         with self.lock:
-            self.pending = message
+            if subscription_id is self.subscription_id:
+                self.pending = message
 
     def refresh(self):
         with self.lock:
