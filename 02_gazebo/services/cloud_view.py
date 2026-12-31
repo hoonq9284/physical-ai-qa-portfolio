@@ -1,0 +1,301 @@
+"""점군을 마우스로 돌려 보는 Qt 화면. 작업대와 부품의 좌표는 변경하지 않는다."""
+from math import cos, radians, sin
+from threading import Lock
+import time
+
+import numpy as np
+from PyQt5.QtCore import Qt, QPointF, QRectF, QTimer
+from PyQt5.QtGui import QColor, QFont, QImage, QPainter, QPen
+from PyQt5.QtWidgets import (
+    QButtonGroup, QGridLayout, QHBoxLayout, QLabel, QPushButton, QVBoxLayout, QWidget,
+)
+from gz.msgs10.camera_info_pb2 import CameraInfo
+from gz.msgs10.pointcloud_packed_pb2 import PointCloudPacked
+from gz.transport13 import Node as GazeboNode
+
+from services.depth_reference import CAMERA_TOPIC
+from services.point_cloud import ARM, OTHER, SIDE, TABLE, TOP, classify
+
+POINT_TOPIC = "/workcell/depth/points"
+COLORS = {TABLE: "#518ed1", ARM: "#54e5c6", TOP: "#ffbd54", SIDE: "#f47748", OTHER: "#8799b3"}
+PALETTE = np.array([QColor(COLORS[i]).rgb() for i in range(len(COLORS))], dtype=np.uint32)
+REGION_NAMES = ("작업대", "로봇 팔 추정", "부품 윗면", "부품 옆면 추정", "기타")
+MODES = ("전체", "부품만", "윗면만")
+
+
+def view_axes(yaw, elevation):
+    """베이스 좌표를 화면 가로, 화면 아래, 관찰자 쪽 세 방향으로 투영한다."""
+    angle, tilt = radians(yaw), radians(elevation)
+    return np.array([[sin(angle), -cos(angle), 0],
+                     [-cos(angle)*sin(tilt), -sin(angle)*sin(tilt), -cos(tilt)],
+                     [-cos(angle)*cos(tilt), -sin(angle)*cos(tilt), sin(tilt)]],
+                    dtype=np.float32)
+
+
+def rasterize(projected, colors, width, height, size):
+    """같은 화면 위치에서는 가까운 점을 앞에 표시한다. 점 사이에 표면을 만들지 않는다."""
+    x, y = np.rint(projected[:, :2]).astype(np.int32).T
+    visible = (x >= 0) & (x < width) & (y >= 0) & (y < height)
+    indices = np.flatnonzero(visible)
+    order = indices[np.argsort(projected[indices, 2])]
+    # 픽셀에 깊이 순위를 기록하고, 확대 시에는 각 점의 화면상 크기만 키운다.
+    pixels = np.zeros((height + size, width + size), dtype=np.int32)
+    np.maximum.at(pixels, (y[order], x[order]), np.arange(1, len(order)+1, dtype=np.int32))
+    for _ in range(size-1):
+        np.maximum(pixels[:, 1:], pixels[:, :-1], out=pixels[:, 1:])
+        np.maximum(pixels[1:], pixels[:-1], out=pixels[1:])
+    palette = np.empty(len(order)+1, dtype=np.uint32)
+    palette[0] = 0xff091422
+    palette[1:] = colors[order]
+    start = size // 2
+    buffer = palette[pixels[start:start+height, start:start+width]]
+    return QImage(buffer.data, width, height, width*4, QImage.Format_RGB32).copy()
+
+
+class CloudCanvas(QWidget):
+    """직교 투영으로 실제 3차원 점을 표시하며, 왼쪽 마우스는 회전, 오른쪽은 이동이다."""
+    def __init__(self):
+        super().__init__()
+        self.setCursor(Qt.OpenHandCursor)
+        self.mode = MODES[0]
+        self.frame = None
+        self.drag = None
+        self.reset_view()
+
+    def reset_view(self):
+        self.yaw, self.elevation, self.zoom = 140, 32, 1.0
+        self.pan = QPointF()
+        self.update()
+
+    def set_frame(self, frame):
+        self.frame = frame
+        if frame is None:
+            self.points = self.colors = None
+        else:
+            selection = frame.selection(self.mode)
+            self.points = frame.positions[selection]
+            self.colors = PALETTE[frame.regions[selection]]
+            if len(self.points):
+                self.origin = (self.points.min(axis=0) + self.points.max(axis=0)) / 2
+        self.update()
+
+    def mousePressEvent(self, event):
+        if event.button() in (Qt.LeftButton, Qt.RightButton):
+            self.drag = event.pos()
+            self.setCursor(Qt.ClosedHandCursor)
+
+    def mouseReleaseEvent(self, event):
+        self.drag = None
+        self.setCursor(Qt.OpenHandCursor)
+
+    def mouseMoveEvent(self, event):
+        if self.drag is None:
+            return
+        delta = event.pos() - self.drag
+        self.drag = event.pos()
+        if event.buttons() & Qt.RightButton:
+            self.pan += QPointF(delta)
+        else:
+            self.yaw = (self.yaw + delta.x()*0.5) % 360
+            self.elevation = max(-90, min(90, self.elevation + delta.y()*0.5))
+        self.update()
+
+    def wheelEvent(self, event):
+        self.zoom = max(0.3, min(8.0, self.zoom * 1.15 ** (event.angleDelta().y()/120)))
+        self.update()
+
+    def paintEvent(self, event):
+        painter = QPainter(self)
+        painter.fillRect(self.rect(), QColor("#091422"))
+        painter.setRenderHint(QPainter.Antialiasing)
+        painter.setFont(QFont("NanumGothic", 11))
+        painter.setPen(QColor("#b1c9df"))
+        if self.frame is None or not len(self.points):
+            message = "포인트 클라우드 수신 대기" if self.frame is None else "표시할 점이 없습니다"
+            painter.drawText(self.rect(), Qt.AlignCenter, message)
+            return
+        axes = view_axes(self.yaw, self.elevation)
+        # 모드마다 기준 배율을 고정해 회전할 때 물체 크기가 달라지지 않게 한다.
+        overview = self.mode == MODES[0]
+        span = 1100 if overview else 109
+        scale = min(self.width(), self.height()) * self.zoom / span
+        projected = (self.points - self.origin) @ axes.T
+        for index, (dimension, offset) in enumerate(((self.width(), self.pan.x()), (self.height(), self.pan.y()))):
+            coordinates = projected[:, index]
+            midpoint = (coordinates.min() + coordinates.max()) / 2
+            coordinates -= midpoint
+            coordinates *= scale
+            coordinates += dimension/2 + offset
+        size = 1 if overview and self.zoom <= 1.25 else (2 if overview else 5)
+        picture = rasterize(projected, self.colors, self.width(), self.height(), size)
+        painter.drawImage(0, 0, picture)
+
+        # 기준축과 눈금은 보기에만 사용한다. 측정점 수에는 포함하지 않는다.
+        painter.setPen(QColor("#d9edff"))
+        painter.drawText(24, 33, f"로봇 베이스 기준    /    {self.mode}")
+        painter.setFont(QFont("DejaVu Sans Mono", 10))
+        painter.drawText(self.rect().adjusted(0, 16, -24, 0), Qt.AlignRight | Qt.AlignTop,
+                         f"{self.yaw:03.0f}°   /   {self.elevation:+.0f}°     {self.zoom:.2f}×")
+        length = next((n for n in (500, 200, 100, 50, 20, 10, 5, 2, 1) if n*scale <= 130), 1)
+        end = QPointF(self.width()-26, self.height()-27)
+        start = end - QPointF(length*scale, 0)
+        painter.setPen(QPen(QColor("#abc5df"), 2))
+        painter.drawLine(start, end)
+        for position in (start, end):
+            painter.drawLine(position-QPointF(0, 4), position+QPointF(0, 4))
+        painter.drawText(QRectF(end.x()-150, end.y()-29, 150, 24), Qt.AlignRight, f"{length} mm")
+        center = QPointF(78, self.height()-74)
+        for axis, color, vector in zip("XYZ", ("#ff8275", "#63eaca", "#7ab6ff"), axes.T):
+            direction = QPointF(float(vector[0]), float(vector[1]))
+            painter.setPen(QPen(QColor(color), 2))
+            painter.drawLine(center, center + direction*36)
+            label = center + direction*50
+            painter.drawText(QRectF(label.x()-10, label.y()-10, 20, 20), Qt.AlignCenter, axis)
+
+
+class CloudPanel(QWidget):
+    """Gazebo 수신 스레드는 최신 메시지만 보관하고, 화면 갱신은 Qt에서 처리한다."""
+    def __init__(self):
+        super().__init__()
+        self.canvas = CloudCanvas()
+        self.stream = None
+        self.lock = Lock()
+        self.pending = None
+        self.intrinsics = ()
+        self.last_received = 0
+        self.timer = QTimer(self)
+        self.timer.timeout.connect(self.refresh)
+
+        layout = QVBoxLayout(self)
+        layout.setContentsMargins(20, 14, 20, 16)
+        layout.setSpacing(9)
+        layout.addWidget(QLabel(POINT_TOPIC, objectName="logSource"))
+        self.status = QLabel("수신 대기", objectName="status")
+        layout.addWidget(self.status)
+        self.buttons = QButtonGroup(self)
+        options = QHBoxLayout()
+        for mode in MODES:
+            button = QPushButton(mode, objectName="cameraMode")
+            button.setCheckable(True)
+            button.setChecked(mode == MODES[0])
+            self.buttons.addButton(button)
+            options.addWidget(button)
+        self.buttons.buttonClicked.connect(self.change_mode)
+        layout.addLayout(options)
+
+        counts = QGridLayout()
+        counts.setVerticalSpacing(6)
+        self.numbers = []
+        for column, label in enumerate(("전체 칸", "유효한 점", "무효한 칸", "선택 영역")):
+            counts.addWidget(QLabel(label, objectName="caption"), 0, column)
+            number = QLabel("—", objectName="value")
+            counts.addWidget(number, 1, column)
+            self.numbers.append(number)
+        layout.addLayout(counts)
+        layout.addSpacing(6)
+        layout.addWidget(QLabel("영역별 점 개수", objectName="logTitle"))
+        self.region_counts = []
+        for index, name in enumerate(REGION_NAMES):
+            row = QHBoxLayout()
+            dot = QLabel("●")
+            dot.setStyleSheet(f"color: {COLORS[index]}")
+            row.addWidget(dot)
+            row.addWidget(QLabel(name))
+            row.addStretch()
+            count = QLabel("—", objectName="logSource")
+            self.region_counts.append(count)
+            row.addWidget(count)
+            layout.addLayout(row)
+        self.note = QLabel(objectName="caption")
+        self.note.setWordWrap(True)
+        layout.addWidget(self.note)
+        layout.addStretch()
+        layout.addWidget(QLabel("왼쪽 드래그   회전      오른쪽 드래그   이동      휠   확대·축소",
+                                objectName="caption"))
+        controls = QHBoxLayout()
+        self.overhead = QPushButton("위에서 보기", objectName="cameraMode")
+        self.overhead.clicked.connect(self.look_down)
+        controls.addWidget(self.overhead)
+        self.reset = QPushButton("시점 초기화", objectName="cameraMode")
+        self.reset.clicked.connect(self.canvas.reset_view)
+        controls.addWidget(self.reset)
+        layout.addLayout(controls)
+
+    def look_down(self):
+        self.canvas.reset_view()
+        self.canvas.yaw, self.canvas.elevation = 0, 90
+
+    def change_mode(self, button):
+        self.canvas.mode = button.text()
+        self.canvas.reset_view()
+        self.display(self.canvas.frame)
+
+    def showEvent(self, event):
+        super().showEvent(event)
+        if self.stream is None:
+            self.stream = GazeboNode()
+            self.stream.subscribe(CameraInfo, CAMERA_TOPIC, self.settings)
+            self.stream.subscribe(PointCloudPacked, POINT_TOPIC, self.receive)
+        self.timer.start(50)
+
+    def hideEvent(self, event):
+        self.timer.stop()
+        if self.stream is not None:
+            self.stream.unsubscribe(POINT_TOPIC)
+            self.stream.unsubscribe(CAMERA_TOPIC)
+            self.stream = None
+        with self.lock:
+            self.pending = None
+            self.intrinsics = ()
+        self.last_received = 0
+        self.display(None)
+        self.status.setText("수신 대기")
+        super().hideEvent(event)
+
+    def settings(self, message):
+        with self.lock:
+            self.intrinsics = tuple(message.intrinsics.k) if (message.width, message.height) == (320, 240) else ()
+
+    def receive(self, message):
+        with self.lock:
+            self.pending = message
+
+    def refresh(self):
+        with self.lock:
+            message, self.pending = self.pending, None
+            intrinsics = self.intrinsics
+        if message is None:
+            if self.last_received and time.monotonic() - self.last_received > 2:
+                self.display(None)
+                self.last_received = 0
+                self.status.setText("점 데이터 수신 중단")
+            return
+        self.last_received = time.monotonic()
+        try:
+            frame = classify(message, intrinsics)
+        except ValueError as error:
+            self.display(None)
+            self.status.setText(str(error))
+            return
+        stamp = message.header.stamp
+        self.status.setText(f"실시간     320 × 240      ·      시뮬레이션 {stamp.sec + stamp.nsec/1e9:.2f} 초")
+        self.display(frame)
+
+    def display(self, frame):
+        self.canvas.set_frame(frame)
+        if frame is None:
+            self.note.clear()
+            for label in self.numbers + self.region_counts:
+                label.setText("—")
+            return
+        valid = len(frame.positions)
+        for label, value in zip(self.numbers, (frame.total, valid, frame.total-valid, len(self.canvas.points))):
+            label.setText(f"{value:,}")
+        for label, count in zip(self.region_counts, np.bincount(frame.regions, minlength=len(COLORS))):
+            label.setText(f"{count:,}")
+        hints = {
+            "전체": "높이와 위치로 영역을 추정합니다. 가려진 곳은 비어 있습니다.",
+            "부품만": "카메라에서 보이는 윗면과 옆면입니다. 돌려서 뒷면과 비교하세요.",
+            "윗면만": "‘위에서 보기’를 누르면 윗면의 점을 행과 열로 볼 수 있습니다.",
+        }
+        self.note.setText(frame.part_status or hints[self.canvas.mode])
