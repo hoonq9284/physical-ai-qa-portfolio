@@ -2,13 +2,14 @@
 from dataclasses import dataclass
 
 import numpy as np
+from services.clustering import inspection_surface
 
 from automation.depth_verification import (
     CAMERA_IN_BASE, PART_HEIGHT, MeasurementUnavailable, measure_surface,
 )
 
 # 숫자는 렌더러 색상표의 인덱스다. 모든 유효점을 정확히 한 번만 집계한다.
-TABLE, ARM, TOP, SIDE, OTHER = range(5)
+TABLE, ARM, TOP, SIDE, OTHER, INSPECTION = range(6)
 
 
 @dataclass(frozen=True)
@@ -19,6 +20,8 @@ class PointCloud:
     part_status: str
 
     def selection(self, mode):
+        if mode == "객체 분리":
+            return self.regions == INSPECTION
         if mode == "부품만":
             return (self.regions == TOP) | (self.regions == SIDE)
         if mode == "윗면만":
@@ -49,7 +52,7 @@ def read_positions(message):
 
 
 def classify(message, intrinsics):
-    """보정된 작업대에서 한 개의 부품을 관찰한다. 알 수 없는 점은 기타로 남긴다."""
+    """이송 부품과 검사 구역의 윗면을 구분한다. 알 수 없는 점은 기타로 남긴다."""
     raw = read_positions(message)
     valid = np.isfinite(raw).all(axis=2) & (raw[:, :, 0] > 0)
     depth = np.where(valid, raw[:, :, 0], np.nan)
@@ -62,6 +65,7 @@ def classify(message, intrinsics):
     regions[np.abs(height) <= 2] = TABLE
     # 이 작업대에서 부품보다 높은 점은 주로 그리퍼다. 들어 올린 물체도 포함될 수 있다.
     regions[height > PART_HEIGHT + 2] = ARM
+    regions[inspection_surface(positions)] = INSPECTION
 
     try:
         if not intrinsics:
@@ -80,5 +84,5 @@ def classify(message, intrinsics):
     radius = np.hypot(30, 20) + 2.5
     near = ((positions[:, 0] - surface.base[0]) ** 2 +
             (positions[:, 1] - surface.base[1]) ** 2 <= radius ** 2)
-    regions[near & (height > 2) & (height < PART_HEIGHT - 2)] = SIDE
+    regions[near & (height > 2) & (height < PART_HEIGHT - 2) & (regions == OTHER)] = SIDE
     return PointCloud(valid.size, positions, regions, "")
