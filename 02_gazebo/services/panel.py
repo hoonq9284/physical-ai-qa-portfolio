@@ -17,8 +17,10 @@ from std_msgs.msg import String
 from automation.plan import DECIMAL_FIELDS, INPUT_RANGES, Settings
 from services.execution_log import ExecutionLog
 from services.manual import ManualControl
+from services.number_input import with_step_buttons
 from services.depth import DepthPanel
 from services.cloud_view import CloudPanel
+from services.rotation_view import RotationPanel
 
 
 class ControlPanel(QTabWidget):
@@ -40,6 +42,8 @@ class ControlPanel(QTabWidget):
         self.addTab(DepthPanel(node), "깊이 카메라")
         self.cloud = CloudPanel()
         self.addTab(self.cloud, "포인트 클라우드")
+        self.rotation = RotationPanel()
+        self.addTab(self.rotation, "회전 검증")
         # 탭을 바꿔도 자동 이송의 상태와 결과를 수신한다.
         self.timer = QTimer(self)
         self.timer.timeout.connect(self.refresh)
@@ -131,20 +135,8 @@ class ControlPanel(QTabWidget):
         field.setSingleStep(step)
         field.setSuffix(unit)
         field.setMinimumHeight(34)
-        field.setToolTip(f"{field.minimum()} ~ {field.maximum()}")
-        field.setButtonSymbols(QSpinBox.NoButtons)
         self.fields[key] = field
-        editor = QWidget()
-        controls = QHBoxLayout(editor)
-        controls.setContentsMargins(0, 0, 0, 0)
-        controls.setSpacing(2)
-        for symbol, change in (("−", field.stepDown), ("+", field.stepUp)):
-            button = QPushButton(symbol, objectName="step")
-            button.setFixedSize(24, 34)
-            button.clicked.connect(change)
-            button.clicked.connect(field.lineEdit().deselect)
-            controls.addWidget(button)
-        controls.insertWidget(1, field)
+        editor = with_step_buttons(field)
         self.editors.append(editor)
         return editor
 
@@ -292,8 +284,8 @@ class WorkcellWindow(QSplitter):
         self.execution_log = ExecutionLog()
         self.panel = ControlPanel(node, self.execution_log)
         self.views.addWidget(self.panel.cloud.canvas)
-        self.panel.currentChanged.connect(
-            lambda index: self.views.setCurrentIndex(int(self.panel.widget(index) is self.panel.cloud)))
+        self.views.addWidget(self.panel.rotation.canvas)
+        self.panel.currentChanged.connect(self.select_view)
         row.addWidget(self.panel)
         self.addWidget(self.workspace)
         self.addWidget(self.execution_log)
@@ -302,6 +294,13 @@ class WorkcellWindow(QSplitter):
         self.handle(1).setToolTip("위아래로 드래그하여 로그 높이 조절")
         self.execution_log.expand.toggled.connect(self.toggle_log)
         QShortcut(Qt.Key_Escape, self, activated=lambda: self.execution_log.expand.setChecked(False))
+
+    def select_view(self, index):
+        panel = self.panel.widget(index)
+        if panel in (self.panel.cloud, self.panel.rotation):
+            self.views.setCurrentWidget(panel.canvas)
+        else:
+            self.views.setCurrentIndex(0)
 
     def toggle_log(self, expanded):
         self.workspace.setVisible(not expanded)
@@ -314,6 +313,8 @@ if __name__ == "__main__":
     application = QApplication([])
     node = rclpy.create_node("workcell_panel")
     window = WorkcellWindow(node, QWindow.fromWinId(int(os.environ["GAZEBO_WINDOW"])))
+    # 로그가 전체 화면인 상태에서 종료해도 임시 검사 부품을 정리한다.
+    application.aboutToQuit.connect(window.panel.rotation.leave)
     window.show()
     application.exec()
     node.destroy_node()
