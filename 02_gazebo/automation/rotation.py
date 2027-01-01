@@ -16,6 +16,10 @@ class PartSize(NamedTuple):
 
 DEFAULT_SIZES = (PartSize(60, 40, 30),) * 3
 SIZE_LIMITS = ((30, 100), (15, 80), (10, 50))
+ANGLE_LIMIT = 3.0
+# 고정 작업대 카메라의 가로 320픽셀, 수평 화각 0.84라디안, 베이스 기준 높이 900mm.
+FOCAL_LENGTH_PIXELS = 320 / (2 * tan(0.84 / 2))
+CAMERA_HEIGHT = 900
 
 
 def rotation_centers(sizes):
@@ -47,6 +51,24 @@ class SurfaceMeasurement:
 def direction_error(measured, reference):
     """앞뒤 표시가 없는 직사각형의 긴 변은 180°마다 같은 방향이다."""
     return abs((measured - reference + 90) % 180 - 90)
+
+
+def resolution_angle(measurement):
+    """긴 변 양 끝이 서로 반대로 한 픽셀씩 어긋난 경우의 각도다. 실습용 보류 기준이다."""
+    pixel_spacing = (CAMERA_HEIGHT - measurement.center[2]) / FOCAL_LENGTH_PIXELS
+    return degrees(atan2(2 * pixel_spacing, measurement.length))
+
+
+def assess_direction(measurement, reference):
+    """3°를 넘으면 합격시키지 않는다. 픽셀 간격으로 설명 가능한 초과분은 따로 표시한다."""
+    if measurement.yaw is None:
+        return None, "보류"
+    error = direction_error(measurement.yaw, reference)
+    if error <= ANGLE_LIMIT:
+        return error, "PASS"
+    if error <= resolution_angle(measurement):
+        return error, "보류"
+    return error, "FAIL"
 
 
 def convex_outline(points):
@@ -127,10 +149,8 @@ def measure_inspection_parts(positions, reference_centers, sizes=DEFAULT_SIZES):
     if len(groups) != 3:
         raise ValueError(f"분리된 윗면 {len(groups)}개 · 부품 3개 확인 필요")
     results = []
-    # 작업대 카메라의 가로 320픽셀, 수평 화각 0.84라디안과 설치 높이 900mm 기준.
-    focal_length = 320 / (2 * tan(0.84 / 2))
     for group, reference, size in zip(groups, reference_centers, sizes):
-        pixel_size = (900 - size.height) / focal_length
+        pixel_size = (CAMERA_HEIGHT - size.height) / FOCAL_LENGTH_PIXELS
         expected_count = size.length * size.width / pixel_size**2
         if not 0.75 * expected_count <= len(group) <= 1.25 * expected_count:
             raise ValueError("윗면 점 수 확인 필요 · 가림 또는 병합 가능")

@@ -11,8 +11,8 @@ from gz.msgs10.pose_v_pb2 import Pose_V
 from gz.msgs10.scene_pb2 import Scene
 from PyQt5.QtWidgets import QApplication, QTabWidget, QWidget
 
-from automation.rotation import (DEFAULT_SIZES, PartSize, direction_error, measure_inspection_parts,
-                                 measure_surface_boxes, rotation_centers)
+from automation.rotation import (DEFAULT_SIZES, PartSize, assess_direction, direction_error,
+                                 measure_inspection_parts, measure_surface_boxes, rotation_centers)
 from services.rotation_capture import (DEFAULT_CENTERS, ROTATION_CENTERS, SET_POSES, RotationCapture,
                                        confirmed_angles, prepare_models, sample_description, set_parts)
 from services.rotation_view import RotationPanel
@@ -27,6 +27,21 @@ def rectangle(angle, center=(705, 2)):
     return np.column_stack((rotated, np.full(len(points), 30.0)))
 
 
+def pixel_points(size, center, angle):
+    # 카메라의 주점(160,120), 초점거리로 각 픽셀 중심을 해당 높이의 평면에 투영한다.
+    scale = (900-size.height) * (2*np.tan(0.84/2)) / 320
+    horizontal = 640 - (np.arange(240) + 0.5 - 120)*scale
+    lateral = -60 - (np.arange(320) + 0.5 - 160)*scale
+    # 최대 크기 100 × 80 mm 부품의 반대각선 길이가 약 64 mm이므로 인접 픽셀만 검사한다.
+    x, y = np.meshgrid(horizontal[np.abs(horizontal-center[0]) <= 65],
+                       lateral[np.abs(lateral-center[1]) <= 65])
+    cosine, sine = np.cos(np.radians(angle)), np.sin(np.radians(angle))
+    along = (x-center[0])*cosine + (y-center[1])*sine
+    across = (y-center[1])*cosine - (x-center[0])*sine
+    inside = (np.abs(along) <= size.length/2) & (np.abs(across) <= size.width/2)
+    return np.column_stack((x[inside], y[inside], np.full(inside.sum(), size.height)))
+
+
 def model_message(angles):
     node = Mock()
     node.request.return_value = (True, Boolean(data=True))
@@ -35,6 +50,25 @@ def model_message(angles):
 
 
 class GeometryTest(unittest.TestCase):
+    def test_projected_small_parts(self):
+        """같은 172°라도 픽셀 격자에 걸리는 위치에 따라 C만 0°로 추정된다. 8° 오차를 숨기지 않는다."""
+        sizes = (PartSize(30, 15, 10),) * 3
+        centers = rotation_centers(sizes)
+        points = np.vstack([pixel_points(size, center, 172) for size, center in zip(sizes, centers)])
+        results = measure_inspection_parts(points, centers, sizes)
+        decisions = [assess_direction(measurement, 172) for measurement in results]
+        self.assertEqual([verdict for _, verdict in decisions], ["PASS", "PASS", "보류"])
+        self.assertAlmostEqual(decisions[2][0], 8)
+
+    def test_resolution_does_not_relax_pass_limit(self):
+        """3°는 통과, 3° 초과는 짧은 변이 아닌 긴 변의 관측 길이에 따라 보류 또는 실패한다."""
+        small = measure_surface_boxes(pixel_points(PartSize(30, 15, 10), (705, 2), 0))
+        large = measure_surface_boxes(pixel_points(PartSize(100, 80, 50), (705, 2), 0))
+        self.assertEqual(assess_direction(small, 3), (3, "PASS"))
+        self.assertEqual(assess_direction(small, 3.001)[1], "보류")
+        self.assertEqual(assess_direction(large, 3.001)[1], "FAIL")
+        self.assertEqual(assess_direction(small, 15), (15, "FAIL"))
+
     def test_each_degree(self):
         """0~360°의 모든 정수 각도에서 중심과 실제 변 길이, 긴 변 방향을 검증한다."""
         for angle in range(361):
@@ -206,16 +240,18 @@ class RotationPanelTest(unittest.TestCase):
         self.assertEqual(panel.angle_cells[0][-1].text(), "—")
 
     def test_display_and_restore(self):
-        """각도 오차 3° 경계는 통과, 초과는 실패한다. 이탈 시 세 부품이 기본 배치로 돌아간다."""
+        """판정 세 종류와 보류 사유를 표시한다. 이탈 시 세 부품이 기본 배치로 돌아간다."""
         panel = self.panel
         panel.apply.click()
         self.assertFalse(panel.apply.isEnabled())
         points = np.vstack([rectangle(angle, center) for angle, center
-                            in zip((3, 49, 90), ROTATION_CENTERS)])
+                            in zip((3, 49, 98), ROTATION_CENTERS)])
         panel.capture.sample = Mock(return_value=(PointCloudPacked(), (0, 45, 90)))
         with patch("services.rotation_view.base_coordinates", return_value=(points, None, None)):
             panel.refresh()
-        self.assertEqual([row[-1].text() for row in panel.angle_cells], ["PASS", "FAIL", "PASS"])
+        self.assertEqual([row[-1].text() for row in panel.angle_cells], ["PASS", "보류", "FAIL"])
+        self.assertEqual(panel.angle_cells[1][2].text(), "4.00°")
+        self.assertIn("해상도", panel.angle_cells[1][-1].toolTip())
         self.assertEqual(panel.position_cells[2][1].text(), "-166.00")
         panel.canvas.grab()
         node = panel.node

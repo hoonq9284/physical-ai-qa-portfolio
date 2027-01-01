@@ -7,15 +7,15 @@ from PyQt5.QtWidgets import (QGridLayout, QHBoxLayout, QLabel, QPushButton, QSpi
                              QVBoxLayout, QWidget)
 from gz.transport13 import Node as GazeboNode
 
-from automation.rotation import (DEFAULT_SIZES, SIZE_LIMITS, PartSize, direction_error,
-                                 measure_inspection_parts, rotation_centers)
+from automation.rotation import (ANGLE_LIMIT, DEFAULT_SIZES, SIZE_LIMITS, PartSize,
+                                 assess_direction, measure_inspection_parts, resolution_angle,
+                                 rotation_centers)
 from services.number_input import with_step_buttons
 from services.point_cloud import base_coordinates
 from services.rotation_capture import (DEFAULT_CENTERS, RotationCapture, prepare_models,
                                        set_parts, timestamp)
 
 PARTS = ("A", "B", "C")
-ANGLE_LIMIT = 3.0
 
 
 class RotationCanvas(QWidget):
@@ -138,7 +138,7 @@ class RotationPanel(QWidget):
         self.angle_cells = self.result_grid(layout, ("부품", "Gazebo", "추정각", "오차", "판정"))
         layout.addWidget(QLabel("윗면 중심    ·    로봇 베이스 기준 (mm)", objectName="logTitle"))
         self.position_cells = self.result_grid(layout, ("부품", "X", "Y", "Z"))
-        note = QLabel("180° 차이는 같은 방향입니다. 정사각형이거나 두 변의 측정 차이가 2.5 mm 미만이면 방향 판정을 보류합니다.", objectName="caption")
+        note = QLabel("180° 차이는 같은 방향입니다. 긴 변 구분이 어렵거나 3° 초과 오차가 해상도 영향 범위에 들면 보류합니다. 판정에 마우스를 올려 기준을 확인하세요.", objectName="caption")
         note.setWordWrap(True)
         layout.addStretch()
         layout.addWidget(note)
@@ -172,6 +172,7 @@ class RotationPanel(QWidget):
         for row in self.angle_cells + self.position_cells:
             for label in row:
                 label.setText("—")
+                label.setToolTip("")
 
     def finish(self):
         self.timer.stop()
@@ -240,16 +241,20 @@ class RotationPanel(QWidget):
             fields[0].setText(f"{reference:.0f}°")
             for label, value in zip(self.position_cells[index], result.center):
                 label.setText(f"{value:.2f}")
-            if result.yaw is None:
-                fields[3].setText("보류")
-                fields[3].setStyleSheet("color: #ffbf70")
-                continue
-            error = direction_error(result.yaw, reference)
-            fields[1].setText(f"{result.yaw:.2f}°")
-            fields[2].setText(f"{error:.2f}°")
-            passed = error <= ANGLE_LIMIT
-            fields[3].setText("PASS" if passed else "FAIL")
-            fields[3].setStyleSheet("color: #66ebd3" if passed else "color: #ff8e88")
+            error, verdict = assess_direction(result, reference)
+            if error is None:
+                explanation = "정사각형 또는 측정한 두 변의 길이 차이가 2.5 mm 미만입니다."
+            else:
+                fields[1].setText(f"{result.yaw:.2f}°")
+                fields[2].setText(f"{error:.2f}°")
+                limit = resolution_angle(result)
+                explanation = f"합격 기준 {ANGLE_LIMIT:g}° 이하"
+                if limit > ANGLE_LIMIT:
+                    explanation += f" · {ANGLE_LIMIT:g}° 초과 ~ {limit:.2f}° 이하는 해상도 영향으로 보류"
+            fields[3].setToolTip(explanation)
+            fields[3].setText(verdict)
+            color = {"보류": "#ffbf70", "PASS": "#66ebd3", "FAIL": "#ff8e88"}[verdict]
+            fields[3].setStyleSheet(f"color: {color}")
 
     def restore_scene(self):
         """먼저 기본 시편을 상판으로 돌려보내고 임시 모델만 정리한다."""
