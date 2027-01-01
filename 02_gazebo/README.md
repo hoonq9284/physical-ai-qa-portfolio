@@ -26,6 +26,11 @@
                       v       |
                  Gazebo Harmonic
                       |
+                      +<-- create / remove <--- rotation_capture.py <-- rotation_view.py
+                      +<-- set_pose_vector -------------+                    |
+                      |                                 |                    ^
+                      +--> pose/info + depth/points --->+--> rotation.py ----+
+                      |
                       +--> /workcell/depth/points --> point_cloud.py --> cloud_view.py
                       |                                      |               |
                       |                                      |               +--> cloud_filters.py
@@ -105,6 +110,19 @@ docker compose --profile display up -d
 
 영역별 개수는 필터 전 원본이고, 화살표 오른쪽 수치는 필터 적용 후 남은 점 수다. 선택 영역 안에서만 이웃을 계산하므로 같은 반경도 영역에 따라 결과가 달라진다.
 
+## 회전 검증
+
+**회전 검증 → 적용 및 측정**에서 보라색 부품 A·B·C의 회전각(0~360°), 길이(30~100mm), 폭(15~80mm), 높이(10~50mm)를 각각 지정한다. 폭은 길이 이하여야 한다. 치수를 바꾸면 입력한 크기의 시각·충돌 형상을 가진 임시 Gazebo 모델을 사용한다. 부품이 회전해도 겹치지 않게 가장 긴 대각선에 10mm 여유를 둔다. 최소 중심 간격은 84mm다.
+
+**기본값 복원**은 입력과 실제 시편을 60 × 40 × 30mm, 0°로 되돌린다. 탭을 나가면 임시 모델을 제거하고 원래 배치를 복원하며 입력값은 다시 적용할 수 있다. 주황색 이송 부품과 로봇에는 명령을 보내지 않는다.
+
+1. 기본 각도 0°·45°·90°로 측정한다. 위의 주황색 상자는 로봇 X·Y축 기준 범위다. 아래의 청록색 상자는 같은 점을 감싸는 최소 면적 직사각형이다. 부품 B에서 두 상자의 차이를 비교한다.
+2. 흰 십자선은 회전 경계 상자의 중심이다. 오른쪽 표에 중심 X·Y와 윗면 높이 Z를 mm로 표시한다. 카메라의 픽셀 간격과 가장자리 관측 때문에 길이와 폭이 설계값 60 × 40mm와 다를 수 있다.
+3. **각도 판정**은 긴 변의 추정 방향과 Gazebo 자세의 차이가 3° 이하면 PASS다. 직사각형 윗면은 앞뒤를 구별할 수 없어 0°와 180°를 같은 방향으로 본다. 정사각형 또는 두 변의 측정 차이가 2.5mm 미만이면 방향만 보류한다. 치수와 중심은 비교용 측정값이다.
+4. B를 80 × 50 × 40mm로 바꿔 측정한다. B의 중심 Z가 40mm 부근으로 올라가는지 확인한다. 중심 간격이 자동 조정되면 B·C의 Y좌표도 바뀐다.
+
+설정 반영은 `/world/workcell/pose/info`에서 확인한다. 그 뒤 0.3초 이상 지난 카메라 프레임에서 부품별 설정 높이 ±2mm 범위를 선택하고 5mm 연결 거리로 분리한다. 3개가 분리되지 않거나 점 수와 위치가 부품에 대응하지 않으면 판정을 보류한다. 설정을 바꾼 뒤에는 다시 적용해 측정한다.
+
 ## 실행 로그
 
 화면 하단에는 실행기가 Docker 로그에도 출력하는 `/workcell/events` JSON 원문이 표시된다. `start`는 실행 조건, `measurement`는 단계별 실측값, `result`는 회차별 판정, `end`는 실행 종료를 나타낸다. 주기적인 연결 상태(`state`)는 제외한다.
@@ -157,6 +175,7 @@ docker compose exec simulator /ros_entrypoint.sh ros2 topic echo /joint_states -
 | [깊이 카메라](services/depth.py) · [기준 좌표](services/depth_reference.py) · [중심 검증](automation/depth_verification.py) | 깊이 영상과 부품 위치를 같은 시각에 비교 |
 | [점 데이터](services/point_cloud.py) · [3차원 화면](services/cloud_view.py) · [점군 필터](services/cloud_filters.py) | Gazebo 점 배열 해석, 영역 구분, 회전·확대 |
 | [객체 분리](services/clustering.py) · [검증 코드](tests/test_clustering.py) | 검사 구역 선택, 거리 기반 묶음 계산, 경계값과 점 수 보존 확인 |
+| [회전 화면](services/rotation_view.py) · [시편 배치와 수신](services/rotation_capture.py) · [회전 측정](automation/rotation.py) · [검증 코드](tests/test_rotation.py) | 두 경계 상자, 윗면 중심, 긴 변 방향과 각도 오차 비교 |
 | [실행 로그](services/execution_log.py) | 단계별 측정 원문과 회차별 필터 |
 | [동작 계획](automation/plan.py) · [실행 순서](automation/cycle.py) | 수직 파지 역기구학 및 관절 궤적 실행 |
 | [물리 상태 관측](automation/workcell.py) · [판정](automation/assessment.py) | 부품·손가락 좌표 수집, 실제 상승과 위치 오차 검증 |

@@ -17,9 +17,8 @@ from gz.transport13 import Node as GazeboNode
 from services.cloud_filters import height_mask, radius_mask, voxel_grid
 from services.clustering import euclidean_clusters
 from services.depth_reference import CAMERA_TOPIC
-from services.point_cloud import ARM, INSPECTION, OTHER, SIDE, TABLE, TOP, classify
+from services.point_cloud import ARM, INSPECTION, OTHER, POINT_TOPIC, SIDE, TABLE, TOP, classify
 
-POINT_TOPIC = "/workcell/depth/points"
 COLORS = {TABLE: "#518ed1", ARM: "#54e5c6", TOP: "#ffbd54", SIDE: "#f47748", OTHER: "#8799b3",
           INSPECTION: "#c7acff"}
 GROUP_COLORS = ("#63eada", "#ffbd54", "#ff8db1", "#70b6ff", "#cdf78a", "#cbacff")

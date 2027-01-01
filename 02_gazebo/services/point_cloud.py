@@ -8,6 +8,8 @@ from automation.depth_verification import (
     CAMERA_IN_BASE, PART_HEIGHT, MeasurementUnavailable, measure_surface,
 )
 
+POINT_TOPIC = "/workcell/depth/points"
+
 # 숫자는 렌더러 색상표의 인덱스다. 모든 유효점을 정확히 한 번만 집계한다.
 TABLE, ARM, TOP, SIDE, OTHER, INSPECTION = range(6)
 
@@ -51,8 +53,8 @@ def read_positions(message):
     return np.stack(coordinates, axis=-1) * 1000
 
 
-def classify(message, intrinsics):
-    """이송 부품과 검사 구역의 윗면을 구분한다. 알 수 없는 점은 기타로 남긴다."""
+def base_coordinates(message):
+    """두 실습이 같은 단위와 축으로 Gazebo 카메라의 유효한 점을 읽는다."""
     raw = read_positions(message)
     valid = np.isfinite(raw).all(axis=2) & (raw[:, :, 0] > 0)
     depth = np.where(valid, raw[:, :, 0], np.nan)
@@ -60,6 +62,12 @@ def classify(message, intrinsics):
     positions = raw[valid][:, [2, 1, 0]]
     positions[:, 2] *= -1
     positions += np.asarray(CAMERA_IN_BASE, dtype=np.float32)
+    return positions, valid, depth
+
+
+def classify(message, intrinsics):
+    """이송 부품과 검사 구역의 윗면을 구분한다. 알 수 없는 점은 기타로 남긴다."""
+    positions, valid, depth = base_coordinates(message)
     height = positions[:, 2]
     regions = np.full(len(positions), OTHER, dtype=np.uint8)
     regions[np.abs(height) <= 2] = TABLE
