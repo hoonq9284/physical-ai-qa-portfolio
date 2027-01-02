@@ -47,6 +47,8 @@ def run(node, settings):
         rclpy.spin_once(node, timeout_sec=0.1)
     if "FAIL" in results:
         return 1
+    if "BLOCKED" in results:
+        return 3
     return 0 if results == ["PASS"] * settings.repeats else 2
 
 

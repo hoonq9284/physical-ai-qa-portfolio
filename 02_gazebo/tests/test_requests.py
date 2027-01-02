@@ -24,6 +24,7 @@ class RunnerTest(unittest.TestCase):
         with patch("services.runner.Workcell"):
             self.runner = Runner(Mock())
         self.runner.cell.ready.return_value = True
+        self.runner.cell.fence_pending = False
         self.runner.cell.latest_frame.return_value.seconds = 2
         self.runner.send = Mock()
         self.command = make_trajectory(HOME, HOME)
@@ -104,7 +105,7 @@ class RunnerTest(unittest.TestCase):
 class ClientTest(unittest.TestCase):
     def test_exit_codes(self):
         """다른 요청 결과는 무시하고 내 요청의 완료, 실패, 미완료, 거절을 구분한다."""
-        for outcome, code in [("PASS", 0), ("FAIL", 1), ("INCOMPLETE", 2), (None, 2)]:
+        for outcome, code in [("PASS", 0), ("FAIL", 1), ("INCOMPLETE", 2), ("BLOCKED", 3), (None, 2)]:
             with self.subTest(outcome=outcome):
                 node = Mock()
                 responses = iter([message(event="state", ready=True),
@@ -133,6 +134,24 @@ class PanelTest(unittest.TestCase):
         self.panel.timer.stop()
         self.addCleanup(self.log.close)
         self.addCleanup(self.panel.close)
+
+    def test_fence_request_and_blocked_result(self):
+        """미리보기 선택 대신 펜스 높이만 보내고 차단과 실제 전송 건수를 분리해 표시한다."""
+        panel = self.panel
+        panel.paths.fence.setValue(300)
+        panel.submit_path()
+        command = json.loads(panel.publisher.publish.call_args.args[0].data)
+        self.assertEqual(command["settings"], dict(vision_guided=True, part_angle=30, fence_height=300))
+        state = dict(active=True, settings=command["settings"], stage="경로 계획", number=1, total=1)
+        panel.receive(message(event="start", **state))
+        self.assertTrue(panel.paths.running)
+        metrics = dict(command_count=0, planning=dict(candidates=[dict(blocked_stage="하강")]*3))
+        panel.receive(message(event="result", result="BLOCKED", metrics=metrics, reason="차단", **state))
+        panel.receive(message(event="end", active=False))
+        self.assertFalse(panel.paths.running)
+        self.assertIn("명령 0건", panel.paths.outcome.text())
+        self.assertIn("하강", panel.paths.outcome.text())
+        self.assertIn("차단 1회", panel.status.text())
 
     def test_manual_rejected(self):
         """거절된 화면의 이동 대기만 취소하고 자동 요청과 다른 화면 상태는 건드리지 않는다."""
