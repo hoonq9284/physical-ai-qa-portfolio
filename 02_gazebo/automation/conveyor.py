@@ -9,7 +9,7 @@ from gz.msgs10.double_pb2 import Double
 from gz.msgs10.entity_factory_pb2 import EntityFactory
 
 from automation.assessment import ObservationError, check_joints, check_motion
-from automation.plan import GraspTarget, PART_CENTER, TRAVEL_CENTER, sequence
+from automation.plan import GRIP_TIMING_LIMITS, GraspTarget, PART_CENTER, TRAVEL_CENTER, sequence
 from automation.vision import assess_gripper, estimate_surface
 from services.depth_reference import BASE_HEIGHT
 from services.joints import HOME
@@ -21,6 +21,11 @@ CONTACT_LIMIT = 3
 # 손가락은 68mm에서 36mm까지 1.1초 동안 닫힌다. 40mm 부품에 처음 닿는 예상 시점이다.
 # 양 끝의 속도·가속도가 0인 제어기 보간에서 닫힘 거리의 87.5%에 이르는 시간이다.
 CONTACT_LEAD_SECONDS = 0.80
+# 접근 1.8초 + 하강 1.6초 + 두 번의 안정화 각 0.3초 + 여유 0.2초.
+APPROACH_SECONDS = 4.2
+# 최대 보상에서도 요청 시각을 지키도록 4Hz 카메라의 다음 촬영 대기와 위치 추정 오차에
+# 각각 한 프레임만큼 여유를 둔다. 동일 속력으로 비교할 때는 보상값과 무관하게 같은 기준을 쓴다.
+TRACKING_RESERVE_SECONDS = APPROACH_SECONDS + CONTACT_LEAD_SECONDS + GRIP_TIMING_LIMITS[1] / 1000 + 2 * 0.25
 BELT_TOPIC = "/model/conveyor/link/belt/track_cmd_vel"
 
 
@@ -90,7 +95,8 @@ def track(cell, settings, start, details, report):
             raise ConveyorFailure("이동 부품 위치 또는 방향 인식 오차 초과")
         # 접근과 하강에 쓸 시간을 남기면서 천천히 이동할 때는 관측 구간을 늘린다.
         span = timestamp - frames[0][0]
-        if len(frames) >= 5 and span >= 1.5 and (span >= 5 or x-settings.pick_x <= settings.conveyor_speed*5.8):
+        near_pick_line = x - settings.pick_x <= settings.conveyor_speed * TRACKING_RESERVE_SECONDS
+        if len(frames) >= 5 and span >= 1.5 and (span >= 5 or near_pick_line):
             break
     speed, arrival = predict_arrival(frames, settings.pick_x)
     # ① 부품이 도착할 때 손가락이 닿도록 닫힘 시간을 뺀다.
@@ -103,9 +109,8 @@ def track(cell, settings, start, details, report):
     report("이동 추적", reference, conveyor=details)
     if abs(speed-settings.conveyor_speed) > SPEED_TOLERANCE:
         raise ConveyorFailure("벨트 설정과 카메라 추정 속력 차이 1.5mm/s 초과")
-    # 앞당긴 요청보다 먼저 접근 1.8초 + 하강 1.6초 + 각각의 안정화 0.3초를 끝내야 한다.
-    # 0.2초의 여유를 남길 수 없으면 팔을 움직이기 전에 중단한다.
-    if planned_request - cell.latest_frame().seconds < 4.2:
+    # 위의 촬영 종료 기준과 별도로 도착 예측값과 현재 물리 시각을 대조한다.
+    if planned_request < cell.latest_frame().seconds + APPROACH_SECONDS:
         raise ObservationError("접근·하강 시간 부족 · 파지 명령 차단")
     # X는 작업대에 표시된 고정 파지선이다. Y와 높이, 방향은 실제 윗면에서 구한다.
     yaw = surface.yaw if surface.yaw <= 90 else surface.yaw-180

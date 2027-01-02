@@ -111,11 +111,41 @@ class ConveyorTest(unittest.TestCase):
                 self.assertAlmostEqual(frame.seconds, close)
                 self.assertEqual(cell.observe_for.call_count, 2 if delay else 1)
 
+    def test_first_frame_timing_with_maximum_compensation(self):
+        """촬영 시작 시점을 1ms씩 옮겨도 속력 과대 추정 때문에 접근 시간이 부족해지지 않아야 한다."""
+        # 4Hz 카메라의 한 주기(250ms)를 모두 검사한다. 마지막 촬영 후 판단까지 30ms를 가정한다.
+        # 영상 투영은 별도 테스트에서 검증하고 여기서는 인식 결과와 Gazebo 기준 위치만 만든다.
+        cell = SimpleNamespace()
+        cell.latest_frame = lambda: cell.current
+
+        def capture(previous, minimum_age):
+            milliseconds = next(timestamps)
+            seconds = milliseconds / 1000
+            stamp = SimpleNamespace(sec=milliseconds // 1000, nsec=milliseconds % 1000 * 1_000_000)
+            message = SimpleNamespace(header=SimpleNamespace(stamp=stamp))
+            message.surface = SimpleNamespace(center=(680 - measured * seconds, 150, 80), yaw=0)
+            cell.current = SimpleNamespace(seconds=seconds + 0.030)
+            return message, finger_sample(seconds, 680 - speed * seconds, 68)
+
+        cell.capture = capture
+        with patch("automation.conveyor.estimate_surface", new=lambda message, support_height: message.surface):
+            for speed, measured in ((15, 15.05), (15, 15.15), (20, 20.37)):
+                settings = Settings(conveyor_speed=speed, pick_x=515, pick_y=150,
+                                    grip_delay_ms=500, grip_compensation_ms=500)
+                for first in range(250, 500):
+                    with self.subTest(speed=speed, measured=measured, first_ms=first):
+                        timestamps = iter(range(first, 6000, 250))
+                        details = {}
+                        track(cell, settings, None, details, lambda *args, **kwargs: None)
+                        self.assertGreaterEqual(details["planned_request_seconds"], cell.current.seconds + 4.2)
+
     def test_compensated_deadlines(self):
         """지연이 길어도 보상으로 앞당긴 요청 시점까지 접근할 수 있어야 한다."""
         self.track_samples(500, 0, now=5.8)
+        # 도착 11초, 500ms 보상 시 9.7초에 파지 요청. 정확히 4.2초 남은 경계는 허용한다.
+        self.track_samples(500, 500, now=5.5)
         with self.assertRaisesRegex(ObservationError, "접근·하강"):
-            self.track_samples(500, 500, now=5.8)
+            self.track_samples(500, 500, now=5.501)
         # 닫힘 예정 시점(10.2초)이 남아 있어도 파지 요청 시점(9.7초)을 놓치면 중단한다.
         cell = Mock()
         cell.latest_frame.return_value.seconds = 9.8
