@@ -8,6 +8,7 @@ from tempfile import TemporaryDirectory
 import planning_context
 import xacro
 from geometry_msgs.msg import Pose
+from moveit.core import World
 from moveit.core.collision_detection import CollisionRequest, CollisionResult
 from moveit.core.planning_scene import PlanningScene
 from moveit.core.robot_model import RobotModel
@@ -90,7 +91,9 @@ def box(name, frame, center, dimensions):
 
 
 def planning_scene(fence_height, with_part):
-    scene = PlanningScene(robot_model())
+    # Python 바인딩의 기본 World는 호출 간에 공유된다. 같은 이름의 펜스가 다른
+    # 실험의 높이를 덮어쓰지 않도록 로봇 모델만 재사용하고 주변 물체는 분리한다.
+    scene = PlanningScene(robot_model(), World())
     # 펜스는 월드에 고정한다. 중심 높이를 절반으로 잡아 바닥을 상판에 맞춘다.
     scene.apply_collision_object(box("fence", "world",
                                      (FENCE_CENTER_X, FENCE_CENTER_Y, TABLE_HEIGHT + fence_height / 2),

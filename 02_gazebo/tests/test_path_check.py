@@ -16,6 +16,17 @@ class TransferPathTests(unittest.TestCase):
             self.assertTrue(scene.knows_frame_transform("fence"))
             self.assertEqual(scene.knows_frame_transform("orange_part"), with_part)
 
+    def test_fence_is_independent_across_scenes(self):
+        """다른 높이의 계획 환경을 새로 만들어도 앞서 생성한 펜스가 바뀌면 안 된다."""
+        low = planning_scene(150, False)
+        high = planning_scene(300, True)
+        # 작업대 높이 750mm에 펜스 높이의 절반을 더한 값이 월드 기준 중심 높이다.
+        self.assertAlmostEqual(low.get_frame_transform("fence")[2, 3], 0.825)
+        self.assertAlmostEqual(high.get_frame_transform("fence")[2, 3], 0.900)
+        inspect_paths(190)
+        self.assertAlmostEqual(low.get_frame_transform("fence")[2, 3], 0.825)
+        self.assertAlmostEqual(high.get_frame_transform("fence")[2, 3], 0.900)
+
     def test_midpoint_height_above_the_table(self):
         # 손가락은 2.89mm 위, 부품은 4.61mm 아래다. 월드 원점과 작업대 높이를 혼동하면 실패한다.
         middle = self.paths[0].samples[INTERVALS // 2]

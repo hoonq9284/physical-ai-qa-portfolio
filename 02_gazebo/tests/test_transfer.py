@@ -99,6 +99,16 @@ class TransferTests(unittest.TestCase):
         with self.assertRaises(ObservationError):
             check_crossing([outside], planning)
 
+    def test_unsampled_crossing_cannot_establish_clearance(self):
+        """20ms 사이에 펜스 양쪽을 지나쳐도 위에 있는 동안 관측한 표본이 없으면 판정을 보류한다."""
+        planning = dict(fence_height_mm=220)
+        # 펜스는 Y -20~-8mm를 차지한다. 양쪽의 높이가 충분해도 중간 높이를 추측하지 않는다.
+        before = Frame(1.00, (530, -4, 1025), (), (), 30)
+        after = Frame(1.02, (530, -24, 1025), (), (), 30)
+        with self.assertRaises(ObservationError):
+            check_crossing([before, after], planning)
+        self.assertNotIn("measured_clearance_mm", planning)
+
     def test_fence_options(self):
         """기존 기본 설정은 펜스가 꺼져 있다. 활성화하려면 카메라와 유효한 정수 높이가 필요하다."""
         self.assertEqual(Settings().fence_height, 0)
