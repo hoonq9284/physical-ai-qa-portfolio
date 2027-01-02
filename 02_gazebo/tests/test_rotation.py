@@ -212,6 +212,9 @@ class RotationPanelTest(unittest.TestCase):
         self.application = QApplication.instance() or QApplication([])
         self.panel = RotationPanel()
         self.panel.node = Mock()
+        # 탭에 추가할 때 Qt가 패널을 잠시 숨기면 leave()가 기존 노드를 비운다.
+        # 이후 배치 복원을 위해 다시 생성하는 노드도 같은 모의 응답을 사용해야 한다.
+        self.enterContext(patch("services.rotation_view.GazeboNode", return_value=self.panel.node))
         self.panel.node.request.side_effect = lambda path, *_: (
             True, Scene() if path.endswith("scene/info") else Boolean(data=True))
         self.panel.show()
@@ -236,6 +239,9 @@ class RotationPanelTest(unittest.TestCase):
         node.request.assert_not_called()
         self.assertEqual(panel.angle_cells[0][-1].text(), "PASS")
         tabs.setCurrentIndex(1)
+        poses = [call.args[1] for call in node.request.call_args_list if call.args[0] == SET_POSES]
+        self.assertEqual(len(poses), 1)
+        self.assertIsNotNone(confirmed_angles(poses[0], DEFAULT_CENTERS, (0, 0, 0)))
         self.assertFalse(panel.needs_restore)
         self.assertEqual(panel.angle_cells[0][-1].text(), "—")
 
