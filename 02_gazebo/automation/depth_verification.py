@@ -67,9 +67,9 @@ def measure_surface(depths, intrinsics):
     return Measurement(bounds, (camera_x, camera_y, depth), base)
 
 
-def surface_pixels(depths, horizontal_focal, vertical_focal):
+def surface_pixels(depths, horizontal_focal, vertical_focal, support_height=0):
     """깊이 영상과 파지용 점군이 동일한 60 × 40 × 60mm 부품 윗면을 선택한다."""
-    expected_depth = CAMERA_IN_BASE[2] - PART_HEIGHT
+    expected_depth = CAMERA_IN_BASE[2] - PART_HEIGHT - support_height
     expected_area = 60 * 40 * horizontal_focal * vertical_focal / expected_depth**2
     mask = np.abs(depths - expected_depth) <= 2
     if not mask.any():

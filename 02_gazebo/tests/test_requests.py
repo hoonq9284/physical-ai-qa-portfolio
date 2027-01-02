@@ -25,6 +25,7 @@ class RunnerTest(unittest.TestCase):
             self.runner = Runner(Mock())
         self.runner.cell.ready.return_value = True
         self.runner.cell.fence_pending = False
+        self.runner.cell.conveyor_pending = False
         self.runner.cell.latest_frame.return_value.seconds = 2
         self.runner.send = Mock()
         self.command = make_trajectory(HOME, HOME)
@@ -39,6 +40,17 @@ class RunnerTest(unittest.TestCase):
         event = self.runner.send.call_args.args[0]
         self.assertEqual((event["event"], event["source"], event["token"]), ("rejected", "manual", "panel"))
         self.assertIn("자동", event["reason"])
+
+    def test_unconfirmed_belt_removal(self):
+        """이전 컨베이어가 남아 있을 수 있으면 수동과 자동 요청 모두 실행하지 않는다."""
+        self.runner.cell.conveyor_pending = True
+        self.runner.manual(self.command)
+        self.runner.request(self.request)
+        self.runner.cell.commands.publish.assert_not_called()
+        self.assertIsNone(self.runner.pending)
+        self.assertEqual(self.runner.send.call_count, 2)
+        for call in self.runner.send.call_args_list:
+            self.assertIn("컨베이어", call.args[0]["reason"])
 
     def test_manual_blocks_overlap(self):
         """수동 이동과 안정화 도중 다른 수동·자동 명령이 끼어들 수 없다."""
@@ -164,6 +176,55 @@ class PanelTest(unittest.TestCase):
         self.assertEqual(self.panel.pending, "cli")
         self.assertEqual(self.panel.manual.rejection, "자동 실행 중")
         self.assertIn("rejected", self.log.output.toPlainText())
+
+    def test_conveyor_presets(self):
+        """실습 조건은 화면만 설정한다. 과보상은 조기 접촉으로 표시하고, 시작 전에는 명령을 보내지 않는다."""
+        belt = self.panel.conveyor
+        belt.update_controls(True)
+        for number, delay, compensation, preview in (
+                (5, 500, 0, "7.50 mm 통과"), (6, 500, 500, "파지선과 일치"),
+                (7, 500, 200, "4.50 mm 통과"), (8, 200, 500, "4.50 mm 전")):
+            with self.subTest(number=number):
+                belt.presets[number].click()
+                self.assertIn(preview, belt.preview.text())
+                self.assertEqual(belt.fields["grip_delay_ms"].value(), delay)
+                self.assertEqual(belt.fields["grip_compensation_ms"].value(), compensation)
+        self.panel.publisher.publish.assert_not_called()
+        belt.execute.click()
+        command = json.loads(self.panel.publisher.publish.call_args.args[0].data)
+        self.assertEqual(command["settings"]["grip_compensation_ms"], 500)
+        self.assertTrue(all(not button.isEnabled() for button in belt.presets.values()))
+
+    def test_conveyor_result(self):
+        """파지 지연 조건을 그대로 전송하고, 실패 시 미측정 배치 오차를 0으로 채우지 않는다."""
+        panel = self.panel
+        belt = panel.conveyor
+        belt.update_controls(True)
+        belt.fields["grip_delay_ms"].setValue(500)
+        belt.execute.click()
+        self.assertFalse(belt.execute.isEnabled())
+        command = json.loads(panel.publisher.publish.call_args.args[0].data)
+        self.assertEqual(command["settings"], dict(pick_x=515, pick_y=150, conveyor_speed=15,
+                                                    grip_delay_ms=500, grip_compensation_ms=0, repeats=1))
+        state = dict(**command, active=True, stage="파지", number=1, total=1)
+        panel.receive(message(event="start", **state))
+        details = dict(speed_mm_s=15, delay_ms=500, compensation_ms=0, measured_speed_mm_s=15, sample_count=21,
+                       first_x_mm=676, last_x_mm=601, last_seconds=5, arrival_seconds=10.7,
+                       close_seconds=10.4, contact_error_mm=7.8, timing_error_ms=548)
+        panel.receive(message(event="result", result="FAIL", reason="접촉 시 중심 오차 3mm 초과",
+                              metrics=dict(command_count=6, conveyor=details), **state))
+        panel.receive(message(event="end", active=False))
+        self.assertIn("7.80 mm", panel.note.text())
+        self.assertIn("보상 0 ms", panel.note.text())
+        self.assertIn("548 ms 늦게", belt.contact_time.text())
+        self.assertEqual(belt.values["error_mm"].text(), "—")
+        self.assertIn("500 ms", belt.status.text())
+        self.assertIn("5.40초", belt.tracking.text())
+        self.assertIn("FAIL", belt.status.text())
+        self.assertEqual(panel.fields["pick_x"].value(), Settings().pick_x)
+        panel.receive(message(event="start", **dict(state, token="next")))
+        self.assertEqual(belt.values["contact_error_mm"].text(), "—")
+        self.assertEqual(belt.contact_time.text(), "")
 
     def test_vision_mode_request(self):
         """두 모드를 오가도 비전 전용 각도는 지정 좌표 요청에 섞이지 않고 다시 선택하면 복원된다."""

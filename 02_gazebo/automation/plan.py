@@ -19,6 +19,9 @@ class Settings:
     vision_guided: bool = False
     part_angle: int = 0
     fence_height: int = 0  # 0은 펜스를 사용하지 않는 일반 이송이다.
+    conveyor_speed: int = 0  # 벨트의 이동 속력(mm/s). 0이면 정지 부품 실습이다.
+    grip_delay_ms: int = 0  # 시간 오차의 영향을 재현하려고 닫힘 명령에 추가하는 지연이다.
+    grip_compensation_ms: int = 0  # 지연을 예상하고 파지 요청을 앞당기는 시간이다.
 
     @property
     def minimum_static_force_newtons(self):
@@ -35,6 +38,17 @@ class Settings:
             raise ValueError("펜스 높이는 0 또는 100~320mm입니다")
         if self.fence_height and not self.vision_guided:
             raise ValueError("펜스 이송에는 비전 기반 파지가 필요합니다")
+        if type(self.conveyor_speed) is not int or (self.conveyor_speed and not
+                CONVEYOR_SPEED_LIMITS[0] <= self.conveyor_speed <= CONVEYOR_SPEED_LIMITS[1]):
+            raise ValueError("컨베이어 속력은 0 또는 10~20mm/s입니다")
+        # 과보상 조건도 시험할 수 있도록 지연과 보상을 독립적으로 검증한다.
+        for label, value in (("파지 지연", self.grip_delay_ms), ("지연 보상", self.grip_compensation_ms)):
+            if type(value) is not int or not GRIP_TIMING_LIMITS[0] <= value <= GRIP_TIMING_LIMITS[1]:
+                raise ValueError(f"{label} 값은 0~500ms 정수로 입력하세요")
+            if value and not self.conveyor_speed:
+                raise ValueError(f"{label} 설정은 컨베이어 실습 전용입니다")
+        if self.conveyor_speed and (self.vision_guided or self.grip_width != 36):
+            raise ValueError("컨베이어는 자체 카메라 추적과 닫힘 목표 36mm를 사용합니다")
         for key, (low, high) in INPUT_RANGES.items():
             value = getattr(self, key)
             allowed = (int, float) if key in DECIMAL_FIELDS else (int,)
@@ -54,6 +68,8 @@ PART_CENTER = 780  # 상판 750 + 부품 높이의 절반 30
 GRASP_CENTER = 795  # 손가락 하단이 작업대에서 7.5mm 떨어진다.
 TRAVEL_CENTER = 980
 FENCE_LIMITS = (100, 320)
+CONVEYOR_SPEED_LIMITS = (10, 20)
+GRIP_TIMING_LIMITS = (0, 500)
 HEIGHT_MARGIN = 10  # 이송 실습에서 계획에만 추가하는 펜스 여유 높이(mm)
 
 
@@ -97,7 +113,7 @@ def vertical_pose(x, y, height, width, yaw=0):
 def sequence(settings, grasp=None, travel_height=TRAVEL_CENTER):
     """단계별 목표와 소요 시간(초). 실제 도달과 부품 이동은 별도 관측으로 검증한다."""
     if grasp is None:
-        if settings.vision_guided:
+        if settings.vision_guided or settings.conveyor_speed:
             raise ValueError("카메라 측정 없이 비전 기반 파지를 실행할 수 없습니다")
         grasp = GraspTarget(settings.pick_x, settings.pick_y, GRASP_CENTER, 0)
     source = (grasp.x, grasp.y)

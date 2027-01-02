@@ -22,13 +22,14 @@ from services.depth import DepthPanel
 from services.cloud_view import CloudPanel
 from services.rotation_view import RotationPanel
 from services.path_view import PathPanel
+from services.conveyor_view import ConveyorPanel
 
 
 class ControlPanel(QTabWidget):
     def __init__(self, node, execution_log):
         super().__init__()
         self.execution_log = execution_log
-        self.setFixedWidth(504)
+        self.setFixedWidth(580)
         self.publisher = node.create_publisher(String, "/workcell/start", 1)
         node.create_subscription(String, "/workcell/events", self.receive, 20)
         self.fields = {}
@@ -48,6 +49,9 @@ class ControlPanel(QTabWidget):
         self.paths = PathPanel()
         self.paths.execute.clicked.connect(self.submit_path)
         self.addTab(self.paths, "경로 검증")
+        self.conveyor = ConveyorPanel()
+        self.conveyor.execute.clicked.connect(lambda: self.send_settings(self.conveyor.settings()))
+        self.addTab(self.conveyor, "컨베이어")
         # 탭을 바꿔도 자동 이송의 상태와 결과를 수신한다.
         self.timer = QTimer(self)
         self.timer.timeout.connect(self.refresh)
@@ -197,6 +201,7 @@ class ControlPanel(QTabWidget):
         self.publisher.publish(String(data=json.dumps({"token": self.pending, "settings": settings})))
         self.start.setEnabled(False)
         self.paths.update_controls(False)
+        self.conveyor.update_controls(False)
 
     def receive(self, message):
         data = json.loads(message.data)
@@ -207,16 +212,18 @@ class ControlPanel(QTabWidget):
             self.table.setRowCount(0)
             self.note.setText("실제 부품과 손가락 위치를 측정하고 있습니다.")
             guided = data["settings"].get("vision_guided", False)
-            (self.vision_mode if guided else self.fixed_mode).setChecked(True)
-            for key, value in data["settings"].items():
-                if key in self.fields:
-                    self.fields[key].setValue(value)
+            if not data["settings"].get("conveyor_speed"):
+                (self.vision_mode if guided else self.fixed_mode).setChecked(True)
+                for key, value in data["settings"].items():
+                    if key in self.fields:
+                        self.fields[key].setValue(value)
             self.observation.setVisible(guided)
             self.observation.setText("카메라 측정 대기")
             self.observation.setToolTip("")
             self.pending = None
         self.execution_log.receive(message.data, data)
         self.paths.observe_execution(data)
+        self.conveyor.observe_execution(data)
         if event == "rejected":
             if data.get("source") == "manual":
                 if data["token"] == self.manual.request_token:
@@ -226,6 +233,7 @@ class ControlPanel(QTabWidget):
             elif self.pending and data["token"] == self.pending:
                 self.pending = None
                 self.note.setText(data["reason"])
+                self.conveyor.reject(data["reason"])
                 if self.paths.requested:
                     self.paths.outcome.setText(data["reason"])
                     self.paths.requested = False
@@ -309,7 +317,14 @@ class ControlPanel(QTabWidget):
         metrics = data["metrics"]
         # 편집 중인 입력값과 선택한 회차의 관측 결과를 혼동하지 않도록 구분한다.
         lines = []
-        if "command_count" in metrics:
+        if "conveyor" in metrics:
+            belt = metrics["conveyor"]
+            lines.append(f"컨베이어 {belt['speed_mm_s']} mm/s · 지연 {belt['delay_ms']} ms"
+                         f" · 보상 {belt['compensation_ms']} ms · 관절 명령 {metrics['command_count']}건")
+            if "contact_error_mm" in belt:
+                lines.append(f"속력 추정 {belt['measured_speed_mm_s']:.2f} mm/s"
+                             f" · 파지 중심 오차 {belt['contact_error_mm']:.2f} mm")
+        elif "command_count" in metrics:
             planning = metrics.get("planning", {})
             increase = planning.get("selected_increase_mm")
             route = f"상승 +{increase} mm" if increase is not None else "경로 미선택"
@@ -334,7 +349,7 @@ class ControlPanel(QTabWidget):
             if "transfer_peak_offset_mm" in metrics:
                 measured += f" · 이송 중 최대 상대 오차 {metrics['transfer_peak_offset_mm']:.2f} mm"
             lines.append(measured)
-        if not data["reason"]:
+        if "minimum_lift_mm" in metrics and "home_error_deg" in metrics:
             lines.append(f"이송 중 최소 상승 {metrics['minimum_lift_mm']:.1f} mm"
                          f" · 복귀 각도 오차 {metrics['home_error_deg']:.3f}°")
         self.note.setText("\n".join(lines))
@@ -344,6 +359,7 @@ class ControlPanel(QTabWidget):
         if self.pending and time.monotonic() - self.sent_at > 5:
             self.pending = None
             self.note.setText("실행 요청에 대한 응답이 없습니다.")
+            self.conveyor.reject(self.note.text())
             if self.paths.requested:
                 self.paths.outcome.setText(self.note.text())
                 self.paths.requested = False
@@ -364,6 +380,7 @@ class ControlPanel(QTabWidget):
         available = connected and idle and self.publisher.get_subscription_count() > 0
         self.start.setEnabled(available)
         self.paths.update_controls(available)
+        self.conveyor.update_controls(available)
 
 
 class WorkcellWindow(QSplitter):

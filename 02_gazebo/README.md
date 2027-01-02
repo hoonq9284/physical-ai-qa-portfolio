@@ -56,6 +56,13 @@
                              |      JointTrajectory (201 points)
                              v             v
                          workcell.py --> ros2_control --> Gazebo
+
+   conveyor_view.py --> /workcell/start --> runner.py --> cycle.py
+                                                             |
+   Gazebo -- depth/points --> vision.py ----------------> conveyor.py
+      ^                                                      |
+      +-- TrackController <-- track_cmd_vel -----------------+
+      +-- ros2_control <----- workcell.py <--- plan.py <-----+
 ```
 
 ![두 번째 이송 중 부품을 든 UR5e와 첫 회차 검증 결과](docs/pick-and-place.png)
@@ -168,6 +175,23 @@ docker compose --profile display up -d
 2. **300mm**에서는 세 후보 모두 제외된다. 이송 상태가 `BLOCKED`이고 관절 명령이 0건이면 차단 테스트는 통과다.
 3. **240mm**에서는 +60mm가 미리보기를 통과하지만, 10mm 여유를 포함한 실행 검사에서 차단된다. [계획과 실행의 검증 범위](docs/verification.md#이송-경로-충돌-검사)
 
+## 컨베이어
+
+![벨트 위의 이동 부품을 들어 올린 UR5e와 카메라 추정 속력, 파지 중심 오차](docs/conveyor.png)
+
+**컨베이어**에서 아래 시험 번호를 누르면 벨트 속력 15mm/s와 지연·보상 값이 입력된다. 예상 접촉 위치를 확인하고 **이동 부품 이송 시작**을 누른다. 주황색 부품이 X 680mm에서 청록색 파지선 X 515mm를 향해 움직인다. 깊이 카메라가 촬영한 여러 장의 점군으로 도착 시각을 예측한다.
+
+**파지 지연**은 요청 후 닫힘 명령을 보내기까지 더 기다리는 시간이다. **지연 보상**은 그만큼 요청을 앞당기는 설정이다. 설정상 시간 차이 = 파지 지연 − 지연 보상.
+
+| 시험 | 파지 지연 | 지연 보상 | 설정만 고려한 접촉 위치 |
+|---|---:|---:|---|
+| TC-005 · 보상 없음 | 500ms | 0ms | 파지선을 7.5mm 지난 지점 |
+| TC-006 · 일치 | 500ms | 500ms | 파지선 위 |
+| TC-007 · 보상 부족 | 500ms | 200ms | 파지선을 4.5mm 지난 지점 |
+| TC-008 · 과보상 | 200ms | 500ms | 파지선에 도달하기 4.5mm 전 |
+
+**접촉 추정 시점 X**를 파지선 X 515mm와 비교한다. 작은 값이면 파지선을 지났고 큰 값이면 도달 전이다. 손가락 간격으로 접촉 시점을 추정하므로 [실측 오차와 이송 판정](docs/verification.md#컨베이어-이동-부품-파지)을 함께 확인한다. 반복 실행은 첫 실패나 미완료에서 멈춘다.
+
 ## 실행 로그
 
 화면 하단에는 실행기가 Docker 로그에도 출력하는 `/workcell/events` JSON 원문이 표시된다. `start`는 실행 조건, `measurement`는 단계별 실측값, `result`는 회차별 판정, `end`는 실행 종료를 나타낸다. 주기적인 연결 상태(`state`)는 제외한다.
@@ -187,6 +211,9 @@ docker compose --profile display up -d
 ./automation/run.sh --vision-guided --part-angle 30 --repeats 2
 ./automation/run.sh --vision-guided --part-angle 30 --fence-height 220
 ./automation/run.sh --vision-guided --part-angle 30 --fence-height 300  # 차단 시 종료 코드 3
+./automation/run.sh --conveyor-speed 15 --pick-x 515 --pick-y 150
+./automation/run.sh --conveyor-speed 15 --pick-x 515 --pick-y 150 --grip-delay-ms 500
+./automation/run.sh --conveyor-speed 15 --pick-x 515 --pick-y 150 --grip-delay-ms 500 --grip-compensation-ms 500
 ./automation/run.sh --vision-guided --part-angle 135 --pick-x 520 --pick-y 220
 ./automation/run.sh --transfer-seconds 1.0 --mass-grams 200 --friction-coefficient 1.0
 ./automation/run.sh --pick-x 520 --pick-y 220 --place-x 490 --place-y -220
@@ -228,10 +255,11 @@ docker compose exec simulator /ros_entrypoint.sh ros2 topic echo /joint_states -
 | [실행 로그](services/execution_log.py) | 단계별 측정 원문과 회차별 필터 |
 | [경로 화면](services/path_view.py) · [충돌 검사](automation/path_check.py) · [검증 코드](tests/test_path_check.py) | MoveIt 2에서 파지한 부품의 등록 유무와 이송 높이에 따른 충돌 비교 |
 | [펜스 이송](automation/transfer.py) · [MoveIt 2 연동](services/planning_context/context.cpp) · [검증 코드](tests/test_transfer.py) | 실행 후보 선택, 이송 경로 계획, 제어기 명령 차단과 실제 통과 높이 검증 |
+| [컨베이어 화면](services/conveyor_view.py) · [벨트 모델](models/conveyor.sdf.xacro) · [파지 제어](automation/conveyor.py) · [검증 코드](tests/test_conveyor.py) | 이동 부품의 속력과 도착 시각 추정, 지연 보상에 따른 파지 중심 오차와 이송 검증 |
 | [동작 계획](automation/plan.py) · [실행 순서](automation/cycle.py) | 수직 파지 역기구학 및 관절 궤적 실행 |
 | [비전 기반 파지](automation/vision.py) · [검증 코드](tests/test_vision.py) | 윗면 점군에서 파지 목표 계산, 인식·목표 설정·제어 오차 판정 |
 | [물리 상태 관측](automation/workcell.py) · [판정](automation/assessment.py) | 부품·손가락 좌표 수집, 실제 상승과 위치 오차 검증 |
 
 [제조사 로봇 모델](https://github.com/UniversalRobots/Universal_Robots_ROS2_Description)과 [Gazebo 연동 플러그인](https://control.ros.org/jazzy/doc/gz_ros2_control/doc/index.html)을 사용한다. 지정한 작업 구역과 방향에서만 시험한다. 그리퍼는 위치 제어 방식이며 파지력을 측정하지 않는다. 실물 로봇 제어용으로 사용할 수 없다.
 
-**향후 계획** · 컨베이어 연동 및 장시간 안정성 시험.
+**향후 계획** · 장시간 안정성 시험.

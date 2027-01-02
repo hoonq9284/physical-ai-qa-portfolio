@@ -54,12 +54,17 @@ def run(node, settings):
 
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description="제조 작업대 자동 이송 검증 (위치·폭 mm, 질량 g, 이송 시간 초)")
+    conveyor_help = {
+        "conveyor_speed": "벨트 속력 10~20mm/s, 0이면 정지 부품 모드",
+        "grip_delay_ms": "파지 요청부터 닫힘 명령까지 추가로 기다릴 시간 (0~500ms)",
+        "grip_compensation_ms": "파지 요청을 미리 앞당길 시간 (0~500ms)",
+    }
     for key, value in asdict(Settings()).items():
         flag = "--" + key.replace("_", "-")
         if isinstance(value, bool):
             parser.add_argument(flag, action="store_true", help="출발 위치에 놓은 부품을 점군으로 찾아 파지")
         else:
-            parser.add_argument(flag, type=type(value), default=value)
+            parser.add_argument(flag, type=type(value), default=value, help=conveyor_help.get(key))
     try:
         settings = Settings(**vars(parser.parse_args()))
         rclpy.init(args=[])
