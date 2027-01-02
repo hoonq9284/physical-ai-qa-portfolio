@@ -45,6 +45,8 @@ class Runner:
                 raise ValueError("자동 이송 진행 중")
             if self.cell.fence_pending:
                 raise ValueError("펜스 상태 미확인 · 시뮬레이터 초기화 필요")
+            if self.cell.conveyor_pending:
+                raise ValueError("컨베이어 상태 미확인 · 시뮬레이터 초기화 필요")
             if not self.cell.ready():
                 raise ValueError("시뮬레이터 연결 대기")
             now = self.cell.latest_frame().seconds
@@ -69,6 +71,8 @@ class Runner:
             settings = Settings(**data["settings"])
             if self.cell.fence_pending:
                 raise ValueError("펜스 상태 미확인 · 시뮬레이터 초기화 필요")
+            if self.cell.conveyor_pending:
+                raise ValueError("컨베이어 상태 미확인 · 시뮬레이터 초기화 필요")
             if not self.cell.ready():
                 raise ValueError("시뮬레이터 연결 대기")
             if self.state["active"] or self.cell.latest_frame().seconds < self.manual_until:
@@ -81,7 +85,7 @@ class Runner:
         self.pending = settings
         self.send(dict(self.state, event="start"))
 
-    def report(self, stage, frame=None, reason=None, vision=None, planning=None):
+    def report(self, stage, frame=None, reason=None, vision=None, planning=None, conveyor=None):
         self.state["stage"] = stage
         if frame is None:
             self.heartbeat()
@@ -92,6 +96,8 @@ class Runner:
                 data["vision"] = vision
             if planning is not None:
                 data["planning"] = planning
+            if conveyor is not None:
+                data["conveyor"] = conveyor
             self.send(data)
 
     def run(self):

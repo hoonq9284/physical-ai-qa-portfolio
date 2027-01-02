@@ -1,0 +1,40 @@
+<?xml version="1.0"?>
+<sdf version="1.9" xmlns:xacro="http://www.ros.org/wiki/xacro">
+  <!-- 벨트 중심과 파지선은 시험 시작 시 결정된다. 단위는 m다. -->
+  <xacro:arg name="center_y" default="0.15"/>
+  <xacro:arg name="pick_x" default="0.515"/>
+  <model name="conveyor">
+    <static>true</static>
+    <pose>0.54 $(arg center_y) 0.76 0 0 0</pose>
+    <link name="belt">
+      <!-- 상판보다 20mm 위에서 벨트와 부품의 접촉면이 움직인다. -->
+      <collision name="surface">
+        <geometry><box><size>0.44 0.12 0.02</size></box></geometry>
+        <surface><friction><ode><mu>1</mu><mu2>1</mu2><fdir1>0 1 0</fdir1></ode></friction></surface>
+      </collision>
+      <xacro:macro name="strip" params="name center size color">
+        <visual name="${name}">
+          <pose>${center} 0 0 0</pose>
+          <geometry><box><size>${size}</size></box></geometry>
+          <material><ambient>${color} 1</ambient><diffuse>${color} 1</diffuse></material>
+        </visual>
+      </xacro:macro>
+      <xacro:strip name="rubber" center="0 0 0" size="0.44 0.12 0.02" color="0.075 0.15 0.22"/>
+      <xacro:property name="target" value="$(arg pick_x)"/>
+      <xacro:macro name="edge" params="side">
+        <xacro:strip name="edge_${side}" center="0 ${side*0.063} 0" size="0.455 0.008 0.02" color="0.36 0.47 0.60"/>
+        <xacro:strip name="mark_${side}" center="${float(target)-0.54} ${side*0.053} 0.0105" size="0.008 0.026 0.001" color="0.1 0.97 0.91"/>
+        <visual name="roller_${side}">
+          <pose>${side*0.22} 0 0 1.5707963 0 0</pose>
+          <geometry><cylinder><radius>0.010</radius><length>0.12</length></cylinder></geometry>
+          <material><ambient>0.67 0.75 0.83 1</ambient><diffuse>0.67 0.75 0.83 1</diffuse></material>
+        </visual>
+      </xacro:macro>
+      <xacro:edge side="-1"/>
+      <xacro:edge side="1"/>
+    </link>
+    <plugin filename="gz-sim-track-controller-system" name="gz::sim::systems::TrackController">
+      <link>belt</link>
+    </plugin>
+  </model>
+</sdf>

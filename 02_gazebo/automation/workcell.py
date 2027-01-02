@@ -42,6 +42,7 @@ class Workcell:
         self.part_properties = (200, 1.0)
         self.pending_replacement = None
         self.fence_pending = False
+        self.conveyor_pending = False
         self.command_count = 0
         self.frames = deque(maxlen=2000)
         self.lock = Lock()
@@ -219,32 +220,33 @@ class Workcell:
             if time.monotonic() > deadline:
                 raise ObservationError("교체된 부품 위치 수신 시간 초과")
 
-    def prepare(self, settings):
+    def set_model_pose(self, name, x, y, height, angle=0):
+        """시험 준비 때만 위치를 지정한다. 주행과 파지 중에는 물리 엔진이 부품을 움직인다."""
+        request = Pose(name=name)
+        request.position.x, request.position.y, request.position.z = x/1000, y/1000, height/1000
+        request.orientation.z = sin(radians(angle)/2)
+        request.orientation.w = cos(radians(angle)/2)
+        ok, response = self.gazebo.request("/world/workcell/set_pose", request, Pose, Boolean, 2000)
+        if not ok or not response.data:
+            raise ObservationError(f"{name} 초기 위치 설정 실패")
+        self.process_pending()
+
+    def prepare(self, settings, *, part_x=None, support_height=0):
         self.configure_part(settings)
         # 회차별로 독립적인 초기 조건을 만든다. 이후에는 중력과 접촉으로만 부품이 움직인다.
-        for name, x, y, height in (
-            ("pick_zone", settings.pick_x, settings.pick_y, 750.3),
-            ("place_zone", settings.place_x, settings.place_y, 750.3),
-            (self.part_name, settings.pick_x, settings.pick_y, PART_CENTER + 0.1),
-        ):
-            request = Pose(name=name)
-            request.position.x, request.position.y, request.position.z = x/1000, y/1000, height/1000
-            # 입력 각도는 시험 장면 생성에만 쓴다. 두 표시판은 계속 원래 방향을 유지한다.
-            half_angle = radians(settings.part_angle) / 2 if name == self.part_name else 0
-            request.orientation.z, request.orientation.w = sin(half_angle), cos(half_angle)
-            ok, response = self.gazebo.request("/world/workcell/set_pose", request, Pose, Boolean, 2000)
-            if not ok or not response.data:
-                raise ObservationError(f"{name} 초기 위치 설정 실패")
-            self.process_pending()
+        source = (settings.pick_x if part_x is None else part_x, settings.pick_y, PART_CENTER + support_height)
+        self.set_model_pose("pick_zone", settings.pick_x, settings.pick_y, 750.3)
+        self.set_model_pose("place_zone", settings.place_x, settings.place_y, 750.3)
+        self.set_model_pose(self.part_name, source[0], source[1], source[2] + 0.1, settings.part_angle)
         frame = self.observe_for(0.4)[-1]
-        if dist(frame.part, (settings.pick_x, settings.pick_y, PART_CENTER)) > 1:
+        if dist(frame.part, source) > 1:
             raise ObservationError("부품 초기 위치 오차 1mm 초과")
         if settings.vision_guided and (frame.part_yaw is None or
                 abs((frame.part_yaw - settings.part_angle + 180) % 360 - 180) > 0.1):
             raise ObservationError("부품 초기 각도 확인 실패")
         return frame
 
-    def capture(self, start):
+    def capture(self, start, minimum_age=0.25):
         """준비 완료 후 새 점군 한 장과 같은 시점의 부품 기준값을 짝짓는다."""
         received = deque(maxlen=1)
 
@@ -252,7 +254,7 @@ class Workcell:
             stamp = message.header.stamp
             seconds = stamp.sec + stamp.nsec / 1e9
             # 4Hz 카메라가 위치 초기화 도중 만들던 프레임은 사용하지 않는다.
-            if seconds >= start.seconds + 0.25:
+            if seconds >= start.seconds + minimum_age:
                 received.append((seconds, message))
 
         if not self.gazebo.subscribe(PointCloudPacked, POINT_TOPIC, observe):

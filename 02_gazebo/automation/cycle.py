@@ -47,6 +47,9 @@ def recover(workcell, settings, stage, frame, metrics, report, grasp=None):
 
 def run_cycle(workcell, settings, report):
     """펜스 회차에서는 차단 판정과 제어기에 보낸 명령 수를 별도로 기록한다."""
+    if settings.conveyor_speed:
+        from automation.conveyor import run_conveyor
+        return run_conveyor(workcell, settings, report)
     if not settings.fence_height:
         return execute_cycle(workcell, settings, report)
     before = workcell.command_count

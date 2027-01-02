@@ -9,6 +9,7 @@ import numpy as np
 from gz.msgs10.pointcloud_packed_pb2 import PointCloudPacked
 
 from automation.assessment import Frame, ObservationError
+from automation.conveyor import track
 from automation.cycle import run_cycle
 from automation.plan import GraspTarget, Settings, sequence, vertical_pose
 from automation.vision import assess_camera, assess_gripper, camera_target, estimate_surface
@@ -17,17 +18,18 @@ from services.joints import HOME
 from services.point_cloud import POINT_TOPIC
 
 
-def camera_image(angle=30, center=(492, 133), blocked=False):
+def camera_image(angle=30, center=(492, 133), blocked=False, support_height=0):
     """작업대 카메라의 각 픽셀 중심에서 광선을 쏴 직육면체 윗면과 만나는 점만 만든다."""
     rows, columns = np.indices((240, 320))
     focal = 320 / (2 * math.tan(0.84 / 2))
     upward = (120 - rows - 0.5) / focal
     leftward = (160 - columns - 0.5) / focal
-    x = 640 + 840 * upward - center[0]
-    y = -60 + 840 * leftward - center[1]
+    distance = 840 - support_height
+    x = 640 + distance * upward - center[0]
+    y = -60 + distance * leftward - center[1]
     cosine, sine = math.cos(math.radians(angle)), math.sin(math.radians(angle))
     inside = (np.abs(x * cosine + y * sine) <= 30) & (np.abs(y * cosine - x * sine) <= 20)
-    depth = np.where(inside, 0.84, 0.90)
+    depth = np.where(inside, distance / 1000, 0.90)
     if blocked:
         depth[181:184, 75:78] = 0.70
     points = np.stack((depth, depth * leftward, depth * upward), axis=-1).astype("<f4")
@@ -50,6 +52,39 @@ def observation(angle=30, seconds=1, center=(492, 133, 795)):
 
 
 class VisionTest(unittest.TestCase):
+    def test_conveyor_tracking_preserves_approach_time(self):
+        """최대 보상에서 마지막 한 장을 더 기다리다 파지 요청 시점을 놓치는 조건을 재현한다."""
+        cell = Mock()
+        # 19mm/s로 움직이는 부품을 첫 435ms부터 250ms 간격으로 촬영한다.
+        # 픽셀 단위로 바뀌는 윗면 중심에서 속력을 추정하므로 실제 속력과 약간 다르다.
+        timestamps = iter(range(435, 6000, 250))
+
+        def capture(previous, minimum_age):
+            milliseconds = next(timestamps)
+            seconds = milliseconds / 1000
+            x = 680 - 19 * seconds
+            image = camera_image(0, (x, 150), support_height=20)
+            image.header.stamp.sec = milliseconds // 1000
+            image.header.stamp.nsec = milliseconds % 1000 * 1_000_000
+            cell.latest_frame.return_value.seconds = seconds
+            return image, replace(observation(0, seconds), part=(x, 150, 800), part_yaw=0)
+
+        cell.capture.side_effect = capture
+        settings = Settings(conveyor_speed=19, pick_x=518, pick_y=150, grip_delay_ms=500,
+                            grip_compensation_ms=500)
+        details = {}
+        target = track(cell, settings, observation(0, 0), details, Mock())
+        self.assertEqual(target.x, 518)
+        self.assertGreaterEqual(details["planned_request_seconds"] - details["last_seconds"], 4.2)
+
+    def test_conveyor_height(self):
+        """20mm 벨트 위의 윗면은 베이스 기준 80mm다. 기존 작업대용 높이 필터와 구분한다."""
+        image = camera_image(0, (680, 150), support_height=20)
+        with self.assertRaisesRegex(ValueError, "부품"):
+            estimate_surface(image)
+        surface = estimate_surface(image, support_height=20)
+        self.assertLess(math.dist(surface.center, (680, 150, 80)), 2)
+
     def test_real_pixel_grid(self):
         """출발 구역의 경계, 대각선과 직각에서 3차원 중심과 180° 대칭 방향을 검증한다."""
         for angle, center in ((0, (490, 100)), (30, (492, 133)), (90, (500, 180)), (135, (520, 220))):

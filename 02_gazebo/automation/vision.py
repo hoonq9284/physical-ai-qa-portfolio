@@ -11,10 +11,10 @@ from services.depth_reference import BASE_HEIGHT
 from services.point_cloud import base_coordinates
 
 
-def estimate_surface(message):
+def estimate_surface(message, support_height=0):
     """입력 좌표나 Gazebo의 물체 자세를 참조하지 않고 실제 카메라 점군만 사용한다."""
     positions, valid, depths = base_coordinates(message)
-    rows, columns, _ = surface_pixels(depths, FOCAL_LENGTH_PIXELS, FOCAL_LENGTH_PIXELS)
+    rows, columns, _ = surface_pixels(depths, FOCAL_LENGTH_PIXELS, FOCAL_LENGTH_PIXELS, support_height)
     # base_coordinates는 무효점을 제외한다. 같은 마스크로 윗면 픽셀 번호를 대응시킨다.
     selected = np.zeros_like(valid)
     selected[rows, columns] = True
