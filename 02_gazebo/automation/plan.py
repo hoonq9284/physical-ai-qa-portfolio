@@ -16,6 +16,8 @@ class Settings:
     transfer_seconds: float = 3.4
     mass_grams: int = 200
     friction_coefficient: float = 1.0
+    vision_guided: bool = False
+    part_angle: int = 0
 
     @property
     def minimum_static_force_newtons(self):
@@ -23,6 +25,10 @@ class Settings:
         return self.mass_grams / 1000 * 9.81 / self.friction_coefficient
 
     def __post_init__(self):
+        if type(self.vision_guided) is not bool:
+            raise ValueError("비전 기반 파지 사용 여부를 확인하세요")
+        if self.part_angle and not self.vision_guided:
+            raise ValueError("부품 회전은 비전 기반 파지 모드에서만 사용합니다")
         for key, (low, high) in INPUT_RANGES.items():
             value = getattr(self, key)
             allowed = (int, float) if key in DECIMAL_FIELDS else (int,)
@@ -37,13 +43,22 @@ DECIMAL_FIELDS = {"transfer_seconds": 1, "friction_coefficient": 2}
 INPUT_RANGES = dict(pick_x=(490, 520), pick_y=(100, 220),
                     place_x=(490, 520), place_y=(-220, -100),
                     grip_width=(30, 60), repeats=(1, 10), transfer_seconds=(0.5, 5.0),
-                    mass_grams=(50, 1000), friction_coefficient=(0.01, 1.0))
+                    mass_grams=(50, 1000), friction_coefficient=(0.01, 1.0), part_angle=(0, 360))
 PART_CENTER = 780  # 상판 750 + 부품 높이의 절반 30
 GRASP_CENTER = 795  # 손가락 하단이 작업대에서 7.5mm 떨어진다.
 TRAVEL_CENTER = 980
 
 
-def vertical_pose(x, y, height, width):
+@dataclass(frozen=True)
+class GraspTarget:
+    """양쪽 손가락의 중점(월드 mm)과 그리퍼의 수직축 회전각(도)."""
+    x: float
+    y: float
+    height: float
+    yaw: float
+
+
+def vertical_pose(x, y, height, width, yaw=0):
     """제조사 UR5e 치수 및 우리 그리퍼의 손가락 중심을 기준으로 한 제한적 역기구학."""
     # 손목의 측면 오프셋을 제외한 뒤, 어깨와 팔꿈치가 움직이는 평면으로 투영한다.
     upper_arm, forearm = 425.0, 392.2
@@ -62,28 +77,33 @@ def vertical_pose(x, y, height, width):
         raise ValueError("작업 가능 영역 밖입니다.")
     elbow = acos(cosine)
     shoulder = atan2(vertical, horizontal) - atan2(forearm * sin(elbow), upper_arm + forearm * cosine)
-    # 베이스가 회전한 만큼 마지막 손목을 돌리면 두 손가락은 계속 Y 방향으로 벌어진다.
-    angles = (base, shoulder, elbow, -pi/2 - shoulder - elbow, -pi/2, base)
-    goal = (*map(degrees, angles), width)
+    # 수직 접근 자세에서 손목 3의 축은 아래를 향한다. 베이스 회전을 상쇄한 뒤
+    # 원하는 그리퍼 회전각을 빼야 위에서 본 양의 방향(반시계)으로 회전한다.
+    angles = (base, shoulder, elbow, -pi/2 - shoulder - elbow, -pi/2)
+    goal = (*map(degrees, angles), degrees(base) - yaw, width)
     if any(not low <= value <= high for value, (low, high) in zip(goal, LIMITS)):
         raise ValueError("수동 실습 관절 범위 밖입니다.")
     return goal
 
 
-def sequence(settings):
+def sequence(settings, grasp=None):
     """단계별 목표와 소요 시간(초). 실제 도달과 부품 이동은 별도 관측으로 검증한다."""
-    source = (settings.pick_x, settings.pick_y)
+    if grasp is None:
+        if settings.vision_guided:
+            raise ValueError("카메라 측정 없이 비전 기반 파지를 실행할 수 없습니다")
+        grasp = GraspTarget(settings.pick_x, settings.pick_y, GRASP_CENTER, 0)
+    source = (grasp.x, grasp.y)
     destination = (settings.place_x, settings.place_y)
     width = settings.grip_width
     return [
-        ("접근", vertical_pose(*source, TRAVEL_CENTER, 68), 1.8),
-        ("하강", vertical_pose(*source, GRASP_CENTER, 68), 1.6),
-        ("파지", vertical_pose(*source, GRASP_CENTER, width), 1.1),
-        ("상승", vertical_pose(*source, TRAVEL_CENTER, width), 1.6),
-        ("이송", vertical_pose(*destination, TRAVEL_CENTER, width), settings.transfer_seconds),
+        ("접근", vertical_pose(*source, TRAVEL_CENTER, 68, grasp.yaw), 1.8),
+        ("하강", vertical_pose(*source, grasp.height, 68, grasp.yaw), 1.6),
+        ("파지", vertical_pose(*source, grasp.height, width, grasp.yaw), 1.1),
+        ("상승", vertical_pose(*source, TRAVEL_CENTER, width, grasp.yaw), 1.6),
+        ("이송", vertical_pose(*destination, TRAVEL_CENTER, width, grasp.yaw), settings.transfer_seconds),
         # 작업대에 강제로 누르지 않도록 3mm 위에서 멈추고 폭을 연다.
-        ("배치", vertical_pose(*destination, GRASP_CENTER + 3, width), 1.6),
-        ("해제", vertical_pose(*destination, GRASP_CENTER + 3, 68), 1.1),
-        ("후퇴", vertical_pose(*destination, TRAVEL_CENTER, 80), 1.6),
+        ("배치", vertical_pose(*destination, GRASP_CENTER + 3, width, grasp.yaw), 1.6),
+        ("해제", vertical_pose(*destination, GRASP_CENTER + 3, 68, grasp.yaw), 1.1),
+        ("후퇴", vertical_pose(*destination, TRAVEL_CENTER, 80, grasp.yaw), 1.6),
         ("복귀", HOME, 1.9),
     ]

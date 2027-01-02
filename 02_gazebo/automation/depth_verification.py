@@ -53,7 +53,22 @@ def measure_surface(depths, intrinsics):
             or min(horizontal_focal, vertical_focal) <= 0):
         raise MeasurementUnavailable("카메라 초점거리 확인 필요")
 
-    # 이 실습 부품은 60 × 40 × 60mm다. 평평하게 놓인 윗면의 깊이와 투영 면적을 사용한다.
+    rows, columns, bounds = surface_pixels(depths, horizontal_focal, vertical_focal)
+    left, top, right, bottom = bounds
+    # Gazebo가 내보내는 광선은 픽셀 칸의 중심을 지난다. 0번 칸의 중심은 0.5이다.
+    column = (left + right) / 2 + 0.5
+    row = (top + bottom) / 2 + 0.5
+    depth = float(np.median(depths[rows, columns]))
+    camera_x = (column - principal_column) * depth / horizontal_focal
+    camera_y = (row - principal_row) * depth / vertical_focal
+    # 이 카메라의 광학 좌표축은 베이스 기준으로 각각 -Y, -X, -Z 방향이다.
+    base = (CAMERA_IN_BASE[0] - camera_y, CAMERA_IN_BASE[1] - camera_x,
+            CAMERA_IN_BASE[2] - depth)
+    return Measurement(bounds, (camera_x, camera_y, depth), base)
+
+
+def surface_pixels(depths, horizontal_focal, vertical_focal):
+    """깊이 영상과 파지용 점군이 동일한 60 × 40 × 60mm 부품 윗면을 선택한다."""
     expected_depth = CAMERA_IN_BASE[2] - PART_HEIGHT
     expected_area = 60 * 40 * horizontal_focal * vertical_focal / expected_depth**2
     mask = np.abs(depths - expected_depth) <= 2
@@ -74,16 +89,7 @@ def measure_surface(depths, intrinsics):
     if not np.isfinite(neighborhood).all() or neighborhood.min() < expected_depth - 2:
         raise MeasurementUnavailable("부품 주변 가림 또는 깊이 누락")
 
-    # Gazebo가 내보내는 광선은 픽셀 칸의 중심을 지난다. 0번 칸의 중심은 0.5이다.
-    column = (left + right) / 2 + 0.5
-    row = (top + bottom) / 2 + 0.5
-    depth = float(np.median(depths[rows, columns]))
-    camera_x = (column - principal_column) * depth / horizontal_focal
-    camera_y = (row - principal_row) * depth / vertical_focal
-    # 이 카메라의 광학 좌표축은 베이스 기준으로 각각 -Y, -X, -Z 방향이다.
-    base = (CAMERA_IN_BASE[0] - camera_y, CAMERA_IN_BASE[1] - camera_x,
-            CAMERA_IN_BASE[2] - depth)
-    return Measurement((left, top, right, bottom), (camera_x, camera_y, depth), base)
+    return rows, columns, (left, top, right, bottom)
 
 
 def assess_position(measured, reference):

@@ -32,3 +32,4 @@ QScrollBar::add-line:vertical, QScrollBar::sub-line:vertical { height: 0; }
 QScrollBar::add-page:vertical, QScrollBar::sub-page:vertical { background: none; }
 #cameraMode { padding: 8px 4px; font-size: 14px; color: #b8cde1; border: 1px solid #354e68; }
 #cameraMode:checked { background: #144553; color: #8ef5e4; border: 1px solid #4db6ae; }
+#observation { background: #152d40; color: #a7ecdf; padding: 7px 9px; border-radius: 5px; font-size: 14px; }

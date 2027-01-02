@@ -69,6 +69,16 @@ class CycleTest(unittest.TestCase):
         self.assertIn("복구 복귀", result["recovery_reason"])
         self.assertEqual(result["metrics"]["home_error_deg"], 1)
 
+    def test_no_blind_opening_after_interrupted_recovery(self):
+        """부품이 들린 채 복구가 중단되면 재실행으로도 손가락을 열거나 부품을 재배치하지 않는다."""
+        self.cell.joints = vertical_pose(520, -170, 980, 40, 26.57)
+        self.cell.latest_frame.return_value = frame(3, height=964)
+        result = run_cycle(self.cell, Settings(vision_guided=True), self.report)
+        self.assertEqual(result["result"], "INCOMPLETE")
+        self.assertIn("자동 복귀 중단", result["reason"])
+        self.cell.move.assert_not_called()
+        self.cell.prepare.assert_not_called()
+
     def test_lower_before_release(self):
         """상승 중 8.5mm 밀린 부품이 여전히 공중에 있으면 닫힘을 유지한 채 내려놓는다."""
         def slip(target, seconds, holding=False):

@@ -1,7 +1,7 @@
 """Gazebo 물체 관측과 관절 명령. 부품 위치를 설정하는 서비스는 시험 준비 시에만 호출한다."""
 import time
 from collections import deque
-from math import dist, isfinite
+from math import atan2, cos, degrees, dist, isfinite, radians, sin
 from threading import Lock
 
 import rclpy
@@ -9,6 +9,7 @@ from gz.msgs10.boolean_pb2 import Boolean
 from gz.msgs10.empty_pb2 import Empty
 from gz.msgs10.entity_pb2 import Entity
 from gz.msgs10.entity_factory_pb2 import EntityFactory
+from gz.msgs10.pointcloud_packed_pb2 import PointCloudPacked
 from gz.msgs10.pose_pb2 import Pose
 from gz.msgs10.pose_v_pb2 import Pose_V
 from gz.msgs10.scene_pb2 import Scene
@@ -21,6 +22,15 @@ from automation.assessment import Frame, ObservationError, check_samples
 from automation.part import part_description
 from automation.plan import PART_CENTER
 from services.joints import make_trajectory, read_positions
+from services.point_cloud import POINT_TOPIC
+
+
+def part_direction(rotation):
+    """수평 부품의 실제 회전각. 카메라 인식과 독립된 Gazebo 검증 기준이다."""
+    x, y, z, w = rotation.x, rotation.y, rotation.z, rotation.w
+    if not (abs(x*x + y*y + z*z + w*w - 1) <= 0.001 and x*x + y*y <= 0.00005):
+        return None
+    return degrees(atan2(2 * (w*z + x*y), 1 - 2 * (y*y + z*z)))
 
 
 class Workcell:
@@ -48,7 +58,10 @@ class Workcell:
         # 이 모델의 원점은 월드 원점이다. 부품은 모델 위치, 손가락은 팔 모델 기준 링크 위치다.
         part_name = self.part_name
         points = {}
+        part_yaw = None
         for pose in message.pose:
+            if pose.name == part_name:
+                part_yaw = part_direction(pose.orientation)
             if pose.name in (part_name, "left_finger", "right_finger"):
                 points[pose.name] = tuple(1000 * value for value in
                                           (pose.position.x, pose.position.y, pose.position.z))
@@ -56,7 +69,7 @@ class Workcell:
             return
         stamp = message.header.stamp
         frame = Frame(stamp.sec + stamp.nsec / 1e9, points[part_name],
-                      points["left_finger"], points["right_finger"])
+                      points["left_finger"], points["right_finger"], part_yaw)
         # Gazebo 수신 스레드와 ROS 실행 스레드가 동시에 같은 표본을 변경하지 않게 한다.
         with self.lock:
             if part_name != self.part_name:
@@ -193,7 +206,9 @@ class Workcell:
         ):
             request = Pose(name=name)
             request.position.x, request.position.y, request.position.z = x/1000, y/1000, height/1000
-            request.orientation.w = 1.0
+            # 입력 각도는 시험 장면 생성에만 쓴다. 두 표시판은 계속 원래 방향을 유지한다.
+            half_angle = radians(settings.part_angle) / 2 if name == self.part_name else 0
+            request.orientation.z, request.orientation.w = sin(half_angle), cos(half_angle)
             ok, response = self.gazebo.request("/world/workcell/set_pose", request, Pose, Boolean, 2000)
             if not ok or not response.data:
                 raise ObservationError(f"{name} 초기 위치 설정 실패")
@@ -201,7 +216,44 @@ class Workcell:
         frame = self.observe_for(0.4)[-1]
         if dist(frame.part, (settings.pick_x, settings.pick_y, PART_CENTER)) > 1:
             raise ObservationError("부품 초기 위치 오차 1mm 초과")
+        if settings.vision_guided and (frame.part_yaw is None or
+                abs((frame.part_yaw - settings.part_angle + 180) % 360 - 180) > 0.1):
+            raise ObservationError("부품 초기 각도 확인 실패")
         return frame
+
+    def capture(self, start):
+        """준비 완료 후 새 점군 한 장과 같은 시점의 부품 기준값을 짝짓는다."""
+        received = deque(maxlen=1)
+
+        def observe(message):
+            stamp = message.header.stamp
+            seconds = stamp.sec + stamp.nsec / 1e9
+            # 4Hz 카메라가 위치 초기화 도중 만들던 프레임은 사용하지 않는다.
+            if seconds >= start.seconds + 0.25:
+                received.append((seconds, message))
+
+        if not self.gazebo.subscribe(PointCloudPacked, POINT_TOPIC, observe):
+            raise ObservationError("점군 구독 실패")
+        try:
+            deadline = time.monotonic() + 4
+            while time.monotonic() < deadline:
+                rclpy.spin_once(self.node, timeout_sec=0.01)
+                if not self.ready() or self.latest_frame().seconds < start.seconds:
+                    raise ObservationError("측정 중 시계 초기화 또는 상태 수신 중단")
+                if not received:
+                    continue
+                seconds, message = received[-1]
+                with self.lock:
+                    age = self.frames[-1].seconds - seconds
+                    if not 0 <= age <= 0.5:
+                        continue
+                    reference = min(self.frames, key=lambda frame: abs(frame.seconds - seconds))
+                if abs(reference.seconds - seconds) > 0.02 or reference.part_yaw is None:
+                    raise ObservationError("촬영 시각의 부품 위치·방향 누락")
+                return message, reference
+            raise ObservationError("새 카메라 점군 수신 시간 초과")
+        finally:
+            self.gazebo.unsubscribe(POINT_TOPIC)
 
     def move(self, target, seconds, holding=False):
         self.process_pending()

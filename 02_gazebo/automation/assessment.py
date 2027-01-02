@@ -12,6 +12,7 @@ class Frame:
     part: tuple
     left: tuple
     right: tuple
+    part_yaw: float | None = None
 
     @property
     def center(self):

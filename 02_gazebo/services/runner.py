@@ -77,13 +77,16 @@ class Runner:
         self.pending = settings
         self.send(dict(self.state, event="start"))
 
-    def report(self, stage, frame=None, reason=None):
+    def report(self, stage, frame=None, reason=None, vision=None):
         self.state["stage"] = stage
         if frame is None:
             self.heartbeat()
         else:
-            self.send(dict(self.state, event="measurement", part=frame.part, gap=frame.gap,
-                           simulation_seconds=frame.seconds, reason=reason))
+            data = dict(self.state, event="measurement", part=frame.part, gap=frame.gap,
+                        simulation_seconds=frame.seconds, reason=reason)
+            if vision is not None:
+                data["vision"] = vision
+            self.send(data)
 
     def run(self):
         while rclpy.ok():
