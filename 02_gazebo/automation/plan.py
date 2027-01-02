@@ -18,6 +18,7 @@ class Settings:
     friction_coefficient: float = 1.0
     vision_guided: bool = False
     part_angle: int = 0
+    fence_height: int = 0  # 0은 펜스를 사용하지 않는 일반 이송이다.
 
     @property
     def minimum_static_force_newtons(self):
@@ -29,6 +30,11 @@ class Settings:
             raise ValueError("비전 기반 파지 사용 여부를 확인하세요")
         if self.part_angle and not self.vision_guided:
             raise ValueError("부품 회전은 비전 기반 파지 모드에서만 사용합니다")
+        if type(self.fence_height) is not int or (self.fence_height and not
+                FENCE_LIMITS[0] <= self.fence_height <= FENCE_LIMITS[1]):
+            raise ValueError("펜스 높이는 0 또는 100~320mm입니다")
+        if self.fence_height and not self.vision_guided:
+            raise ValueError("펜스 이송에는 비전 기반 파지가 필요합니다")
         for key, (low, high) in INPUT_RANGES.items():
             value = getattr(self, key)
             allowed = (int, float) if key in DECIMAL_FIELDS else (int,)
@@ -47,6 +53,8 @@ INPUT_RANGES = dict(pick_x=(490, 520), pick_y=(100, 220),
 PART_CENTER = 780  # 상판 750 + 부품 높이의 절반 30
 GRASP_CENTER = 795  # 손가락 하단이 작업대에서 7.5mm 떨어진다.
 TRAVEL_CENTER = 980
+FENCE_LIMITS = (100, 320)
+HEIGHT_MARGIN = 10  # 이송 실습에서 계획에만 추가하는 펜스 여유 높이(mm)
 
 
 @dataclass(frozen=True)
@@ -86,7 +94,7 @@ def vertical_pose(x, y, height, width, yaw=0):
     return goal
 
 
-def sequence(settings, grasp=None):
+def sequence(settings, grasp=None, travel_height=TRAVEL_CENTER):
     """단계별 목표와 소요 시간(초). 실제 도달과 부품 이동은 별도 관측으로 검증한다."""
     if grasp is None:
         if settings.vision_guided:
@@ -99,11 +107,11 @@ def sequence(settings, grasp=None):
         ("접근", vertical_pose(*source, TRAVEL_CENTER, 68, grasp.yaw), 1.8),
         ("하강", vertical_pose(*source, grasp.height, 68, grasp.yaw), 1.6),
         ("파지", vertical_pose(*source, grasp.height, width, grasp.yaw), 1.1),
-        ("상승", vertical_pose(*source, TRAVEL_CENTER, width, grasp.yaw), 1.6),
-        ("이송", vertical_pose(*destination, TRAVEL_CENTER, width, grasp.yaw), settings.transfer_seconds),
+        ("상승", vertical_pose(*source, travel_height, width, grasp.yaw), 1.6),
+        ("이송", vertical_pose(*destination, travel_height, width, grasp.yaw), settings.transfer_seconds),
         # 작업대에 강제로 누르지 않도록 3mm 위에서 멈추고 폭을 연다.
         ("배치", vertical_pose(*destination, GRASP_CENTER + 3, width, grasp.yaw), 1.6),
         ("해제", vertical_pose(*destination, GRASP_CENTER + 3, 68, grasp.yaw), 1.1),
-        ("후퇴", vertical_pose(*destination, TRAVEL_CENTER, 80, grasp.yaw), 1.6),
+        ("후퇴", vertical_pose(*destination, travel_height, 80, grasp.yaw), 1.6),
         ("복귀", HOME, 1.9),
     ]

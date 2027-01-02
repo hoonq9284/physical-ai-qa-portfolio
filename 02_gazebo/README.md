@@ -47,6 +47,15 @@
                                                                     |
                                                                     v
                                                           depth_verification.py
+
+   path_view.py -----> path_check.py --------> MoveIt 2 PlanningScene
+       |                      ^                         ^
+       | /workcell/start      |                  arm.urdf.xacro + arm.srdf
+       +--> runner.py --> cycle.py --> transfer.py --> MoveIt 2 (RRTConnect)
+                             |             |
+                             |      JointTrajectory (201 points)
+                             v             v
+                         workcell.py --> ros2_control --> Gazebo
 ```
 
 ![두 번째 이송 중 부품을 든 UR5e와 첫 회차 검증 결과](docs/pick-and-place.png)
@@ -138,6 +147,27 @@ docker compose --profile display up -d
 
 설정 반영은 `/world/workcell/pose/info`에서 확인한다. 그 뒤 0.3초 이상 지난 카메라 프레임에서 부품별 설정 높이 ±2mm 범위를 선택하고 5mm 연결 거리로 분리한다. 3개가 분리되지 않거나 점 수와 위치가 부품에 대응하지 않으면 판정을 보류한다. 설정을 바꾼 뒤에는 다시 적용해 측정한다.
 
+## 경로 검증
+
+![펜스 위로 손가락은 지나가지만 주황색 부품이 겹치는 이송 경로](docs/path-check.png)
+
+**경로 검증**에서 펜스 높이를 190mm로 설정하고 **기본 경로**의 진행률을 0% → 50% → 100%로 바꾼다. 같은 자세에서 **로봇만** 검사할 때와 **부품 포함** 결과를 비교한다. 위쪽 그림은 높이 비교용 개념도다. 아래 두 줄의 빨간 구간은 MoveIt 2가 충돌을 검출한 자세다.
+
+| 펜스 높이 | 기본 경로 | 30mm 상승 | 60mm 상승 |
+|---|---|---|---|
+| 150mm | 통과 | 통과 | 통과 |
+| 190mm | 부품 충돌 | 통과 | 통과 |
+| 220mm | 로봇도 충돌 | 부품 충돌 | 통과 |
+| 300mm | 로봇도 충돌 | 로봇도 충돌 | 로봇도 충돌 |
+
+**Gazebo 자동 계획 및 이송**을 누르면 카메라로 파지 위치를 다시 측정하고, 펜스 위로 10mm 여유를 두어 접근부터 복귀까지 검사한다. 위 표는 이송 구간의 미리보기다. 실행기는 미리보기에서 선택한 행과 관계없이 세 높이 중 통과한 가장 낮은 후보를 사용한다.
+
+![높이 220mm의 노란 펜스와 60mm 높인 이송 경로를 실행하는 로봇](docs/fence-transfer.png)
+
+1. **220mm**에서 실행하면 +60mm 경로로 노란 펜스를 넘는다. 종료 후 펜스 위에서 관측한 부품의 높이 차이와 배치 오차를 확인한다.
+2. **300mm**에서는 세 후보 모두 제외된다. 이송 상태가 `BLOCKED`이고 관절 명령이 0건이면 차단 테스트는 통과다.
+3. **240mm**에서는 +60mm가 미리보기를 통과하지만, 10mm 여유를 포함한 실행 검사에서 차단된다. [계획과 실행의 검증 범위](docs/verification.md#이송-경로-충돌-검사)
+
 ## 실행 로그
 
 화면 하단에는 실행기가 Docker 로그에도 출력하는 `/workcell/events` JSON 원문이 표시된다. `start`는 실행 조건, `measurement`는 단계별 실측값, `result`는 회차별 판정, `end`는 실행 종료를 나타낸다. 주기적인 연결 상태(`state`)는 제외한다.
@@ -155,6 +185,8 @@ docker compose --profile display up -d
 ```bash
 ./automation/run.sh --repeats 3
 ./automation/run.sh --vision-guided --part-angle 30 --repeats 2
+./automation/run.sh --vision-guided --part-angle 30 --fence-height 220
+./automation/run.sh --vision-guided --part-angle 30 --fence-height 300  # 차단 시 종료 코드 3
 ./automation/run.sh --vision-guided --part-angle 135 --pick-x 520 --pick-y 220
 ./automation/run.sh --transfer-seconds 1.0 --mass-grams 200 --friction-coefficient 1.0
 ./automation/run.sh --pick-x 520 --pick-y 220 --place-x 490 --place-y -220
@@ -166,7 +198,7 @@ docker compose logs -f simulator     # 단계별 측정값 및 결과 원문
 
 이미지를 빌드한 뒤에는 시뮬레이터를 띄우지 않고도 `./tests/run.sh`로 단위 테스트를 실행할 수 있다.
 
-종료 코드 0은 전체 통과, 1은 실패 발생, 2는 판정 미완료 또는 요청 오류다. 터미널을 닫아도 이미 수락한 회차는 서버에서 실행된다. 실습을 종료하려면 `docker compose --profile display down`을 실행한다.
+종료 코드 0은 전체 통과, 1은 실패 발생, 2는 판정 미완료 또는 요청 오류, 3은 후보 경로 충돌로 인한 차단이다. 터미널을 닫아도 이미 수락한 회차는 서버에서 실행된다. 실습을 종료하려면 `docker compose --profile display down`을 실행한다.
 
 ## 관절 수동 조작
 
@@ -194,10 +226,12 @@ docker compose exec simulator /ros_entrypoint.sh ros2 topic echo /joint_states -
 | [객체 분리](services/clustering.py) · [검증 코드](tests/test_clustering.py) | 검사 구역 선택, 거리 기반 묶음 계산, 경계값과 점 수 보존 확인 |
 | [회전 화면](services/rotation_view.py) · [시편 배치와 수신](services/rotation_capture.py) · [회전 측정](automation/rotation.py) · [검증 코드](tests/test_rotation.py) | 두 경계 상자, 윗면 중심, 긴 변 방향과 각도 오차 비교 |
 | [실행 로그](services/execution_log.py) | 단계별 측정 원문과 회차별 필터 |
+| [경로 화면](services/path_view.py) · [충돌 검사](automation/path_check.py) · [검증 코드](tests/test_path_check.py) | MoveIt 2에서 파지한 부품의 등록 유무와 이송 높이에 따른 충돌 비교 |
+| [펜스 이송](automation/transfer.py) · [MoveIt 2 연동](services/planning_context/context.cpp) · [검증 코드](tests/test_transfer.py) | 실행 후보 선택, 이송 경로 계획, 제어기 명령 차단과 실제 통과 높이 검증 |
 | [동작 계획](automation/plan.py) · [실행 순서](automation/cycle.py) | 수직 파지 역기구학 및 관절 궤적 실행 |
 | [비전 기반 파지](automation/vision.py) · [검증 코드](tests/test_vision.py) | 윗면 점군에서 파지 목표 계산, 인식·목표 설정·제어 오차 판정 |
 | [물리 상태 관측](automation/workcell.py) · [판정](automation/assessment.py) | 부품·손가락 좌표 수집, 실제 상승과 위치 오차 검증 |
 
 [제조사 로봇 모델](https://github.com/UniversalRobots/Universal_Robots_ROS2_Description)과 [Gazebo 연동 플러그인](https://control.ros.org/jazzy/doc/gz_ros2_control/doc/index.html)을 사용한다. 지정한 작업 구역과 방향에서만 시험한다. 그리퍼는 위치 제어 방식이며 파지력을 측정하지 않는다. 실물 로봇 제어용으로 사용할 수 없다.
 
-**향후 계획** · MoveIt 2 경로 계획과 충돌 회피, 컨베이어 연동 및 장시간 안정성 시험.
+**향후 계획** · 컨베이어 연동 및 장시간 안정성 시험.

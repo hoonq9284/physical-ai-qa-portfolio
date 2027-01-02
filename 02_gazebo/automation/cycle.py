@@ -46,17 +46,35 @@ def recover(workcell, settings, stage, frame, metrics, report, grasp=None):
 
 
 def run_cycle(workcell, settings, report):
+    """펜스 회차에서는 차단 판정과 제어기에 보낸 명령 수를 별도로 기록한다."""
+    if not settings.fence_height:
+        return execute_cycle(workcell, settings, report)
+    before = workcell.command_count
+    outcome = execute_cycle(workcell, settings, report)
+    outcome["metrics"]["command_count"] = workcell.command_count - before
+    if workcell.fence_pending:
+        try:
+            workcell.remove_fence()
+        except Exception as error:
+            outcome.update(result="INCOMPLETE", recovery_reason=str(error), stop=True)
+    return outcome
+
+
+def execute_cycle(workcell, settings, report):
     metrics = {}
     stage = "준비"
     failure = None
     try:
         grasp = None
+        transfer_path = None
         # 지정 좌표 모드는 준비 동작 전에 계획을 검증할 수 있다.
         if not settings.vision_guided:
             steps = sequence(settings)
         report(stage)
         # 수동 조작으로 자세가 바뀌어 있어도 초기 자세를 확인한 후에만 부품을 놓는다.
         if check_joints("준비", workcell.joints, HOME, metrics):
+            if settings.fence_height:
+                raise ObservationError("펜스 시험은 초기 자세에서 시작하세요")
             # 복구가 중단된 직후 다시 실행해도 공중에 남은 부품을 홈 동작으로 놓치지 않는다.
             if workcell.latest_frame().part[2] > PART_CENTER + 5:
                 raise ObservationError("부품이 들려 있어 자동 복귀 중단 · 작업대 초기화 필요")
@@ -77,13 +95,33 @@ def run_cycle(workcell, settings, report):
                 # QA 판정이 실패하면 접근 전에 종료한다. 입력 좌표로 대체해 계속하지 않는다.
                 return dict(result="FAIL", reason=f"{stage} · {reason}", recovery_reason=None,
                             metrics=metrics, stop=False)
-            steps = sequence(settings, grasp)
+            if settings.fence_height:
+                from automation.transfer import check_crossing, fence_description, plan_cycle
+                stage = "경로 계획"
+                report(stage)
+                planning = metrics["planning"] = {}
+                selected = plan_cycle(settings, grasp, planning)
+                report(stage, reference, planning=planning)
+                if selected is None:
+                    return dict(result="BLOCKED", reason="세 이송 후보 모두 충돌 · 명령 차단",
+                                recovery_reason=None, metrics=metrics, stop=True)
+                steps, transfer_path = selected
+                stage = "펜스 설치"
+                report(stage)
+                workcell.install_fence(fence_description(settings.fence_height))
+            else:
+                steps = sequence(settings, grasp)
 
         for stage, target, duration in steps:
             report(stage)
-            samples = workcell.move(target, duration, holding=stage in ("상승", "이송", "배치"))
+            if transfer_path is not None and stage == "이송":
+                samples = workcell.move(target, duration, holding=True, transfer_path=transfer_path)
+            else:
+                samples = workcell.move(target, duration, holding=stage in ("상승", "이송", "배치"))
             reason = check_motion(stage, samples, settings, start.part[2], metrics)
             reason = reason or check_joints(stage, workcell.joints, target, metrics)
+            if transfer_path is not None and stage == "이송" and not reason:
+                reason = check_crossing(samples, planning)
             if grasp and stage == "하강":
                 control_error = assess_gripper(samples[-1], grasp, metrics["vision"])
                 reason = reason or control_error
@@ -92,6 +130,10 @@ def run_cycle(workcell, settings, report):
                 report(stage, samples[-1], reason)
             if reason:
                 failure = f"{stage} · {reason}"
+                if settings.fence_height:
+                    # 기존 복구 경로는 펜스를 고려하지 않는다. 검증하지 않은 복귀 명령은 금지한다.
+                    return dict(result="FAIL", reason=failure, recovery_reason="펜스 시험 중단 · 자동 복구 생략",
+                                metrics=metrics, stop=True)
                 if stage != "복귀":
                     recover(workcell, settings, stage, samples[-1], metrics, report, grasp)
                 break

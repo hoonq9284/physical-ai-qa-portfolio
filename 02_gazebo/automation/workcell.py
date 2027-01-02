@@ -41,6 +41,8 @@ class Workcell:
         self.part_name = "orange_part"
         self.part_properties = (200, 1.0)
         self.pending_replacement = None
+        self.fence_pending = False
+        self.command_count = 0
         self.frames = deque(maxlen=2000)
         self.lock = Lock()
         self.commands = node.create_publisher(JointTrajectory, "/workcell_controller/joint_trajectory", 1)
@@ -139,6 +141,27 @@ class Workcell:
             if time.monotonic() >= deadline:
                 raise ObservationError("부품 목록 갱신 시간 초과 · 다음 시험에서 상태 재확인")
             time.sleep(0.02)
+
+    def install_fence(self, description):
+        """계획 검사를 통과한 회차에만 고정 장애물을 설치하고 물리 장면에 나타나는지 확인한다."""
+        if "transfer_fence" in self.scene_names():
+            # 이전 회차에서 사용한 전용 모델이다. 정리 후 다음 요청부터 다시 계획한다.
+            self.fence_pending = True
+            raise ObservationError("이전 이송 펜스 발견 · 이번 회차 중단")
+        self.fence_pending = True
+        factory = EntityFactory(sdf=description, allow_renaming=False)
+        ok, result = self.gazebo.request("/world/workcell/create/blocking", factory,
+                                         EntityFactory, Boolean, 2000)
+        if not ok or not result.data:
+            raise ObservationError("펜스 생성 확인 실패")
+        self.wait_for_part("transfer_fence", present=True)
+
+    def remove_fence(self):
+        # 생성이나 제거 응답이 없으면 다음 명령을 허용하지 않는다.
+        if not self.remove_part("transfer_fence"):
+            raise ObservationError("펜스 제거 확인 실패 · 시뮬레이터 초기화 필요")
+        self.wait_for_part("transfer_fence", present=False)
+        self.fence_pending = False
 
     def reconcile_parts(self):
         """제거 응답이 유실될 수 있다. 실제로 둘 다 남았을 때만 새 부품을 제거한다."""
@@ -255,10 +278,16 @@ class Workcell:
         finally:
             self.gazebo.unsubscribe(POINT_TOPIC)
 
-    def move(self, target, seconds, holding=False):
+    def move(self, target, seconds, holding=False, transfer_path=None):
         self.process_pending()
         if not self.ready():
             raise ObservationError("동작 전 관절 또는 부품 상태 수신 중단")
+        if transfer_path is not None:
+            from automation.transfer import transfer_command
+            command = transfer_command(self.joints, transfer_path, target, seconds)
+            self.commands.publish(command)
+            self.command_count += 1
+            return self.observe_for(seconds + 0.30)
         command = make_trajectory(self.joints, target)
         endpoint = command.points[0]
         endpoint.time_from_start.sec = int(seconds)
@@ -273,4 +302,5 @@ class Workcell:
             point.velocities = [0.0] * len(point.positions)
             point.accelerations = [0.0] * len(point.positions)
         self.commands.publish(command)
+        self.command_count += 1
         return self.observe_for(seconds + 0.30)

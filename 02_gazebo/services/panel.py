@@ -21,6 +21,7 @@ from services.number_input import with_step_buttons
 from services.depth import DepthPanel
 from services.cloud_view import CloudPanel
 from services.rotation_view import RotationPanel
+from services.path_view import PathPanel
 
 
 class ControlPanel(QTabWidget):
@@ -44,6 +45,9 @@ class ControlPanel(QTabWidget):
         self.addTab(self.cloud, "포인트 클라우드")
         self.rotation = RotationPanel()
         self.addTab(self.rotation, "회전 검증")
+        self.paths = PathPanel()
+        self.paths.execute.clicked.connect(self.submit_path)
+        self.addTab(self.paths, "경로 검증")
         # 탭을 바꿔도 자동 이송의 상태와 결과를 수신한다.
         self.timer = QTimer(self)
         self.timer.timeout.connect(self.refresh)
@@ -178,12 +182,21 @@ class ControlPanel(QTabWidget):
         self.force.setText(f"≈ {settings.minimum_static_force_newtons:.2f} N")
 
     def submit(self):
-        self.pending = uuid4().hex
-        self.sent_at = time.monotonic()
         settings = {key: field.value() for key, field in self.fields.items()}
         settings["vision_guided"] = self.vision_mode.isChecked()
+        self.send_settings(settings)
+
+    def submit_path(self):
+        # 경로 검증과 같은 고정 시험 조건을 사용한다. 후보를 선택하는 책임은 실행기에 있다.
+        self.paths.requested = True
+        self.send_settings(dict(vision_guided=True, part_angle=30, fence_height=self.paths.fence.value()))
+
+    def send_settings(self, settings):
+        self.pending = uuid4().hex
+        self.sent_at = time.monotonic()
         self.publisher.publish(String(data=json.dumps({"token": self.pending, "settings": settings})))
         self.start.setEnabled(False)
+        self.paths.update_controls(False)
 
     def receive(self, message):
         data = json.loads(message.data)
@@ -203,6 +216,7 @@ class ControlPanel(QTabWidget):
             self.observation.setToolTip("")
             self.pending = None
         self.execution_log.receive(message.data, data)
+        self.paths.observe_execution(data)
         if event == "rejected":
             if data.get("source") == "manual":
                 if data["token"] == self.manual.request_token:
@@ -212,6 +226,9 @@ class ControlPanel(QTabWidget):
             elif self.pending and data["token"] == self.pending:
                 self.pending = None
                 self.note.setText(data["reason"])
+                if self.paths.requested:
+                    self.paths.outcome.setText(data["reason"])
+                    self.paths.requested = False
             return
         self.last_seen = time.monotonic()
         was_active, self.active = self.active, data["active"]
@@ -235,8 +252,9 @@ class ControlPanel(QTabWidget):
                 self.manual.set_inputs(self.manual.current)
             passed = sum(row["result"] == "PASS" for row in self.results)
             failed = sum(row["result"] == "FAIL" for row in self.results)
-            incomplete = len(self.results) - passed - failed
-            self.status.setText(f"통과 {passed}회    실패 {failed}회    미완료 {incomplete}회")
+            blocked = sum(row["result"] == "BLOCKED" for row in self.results)
+            incomplete = len(self.results) - passed - failed - blocked
+            self.status.setText(f"통과 {passed}회    실패 {failed}회    미완료 {incomplete}회    차단 {blocked}회")
 
     def show_observation(self, vision, number):
         """촬영 직후와 하강 직후에 갱신하고 선택한 회차도 같은 형식으로 비교한다."""
@@ -263,7 +281,7 @@ class ControlPanel(QTabWidget):
         row = self.table.rowCount()
         self.results.append(data)
         self.table.insertRow(row)
-        values = [str(data["number"]), {"INCOMPLETE": "미완료"}.get(data["result"], data["result"])]
+        values = [str(data["number"]), {"INCOMPLETE": "미완료", "BLOCKED": "차단"}.get(data["result"], data["result"])]
         for key in ("lift_mm", "error_mm", "duration_s"):
             values.append(f"{metrics[key]:.2f}" if key in metrics else "—")
         for column, value in enumerate(values):
@@ -291,10 +309,17 @@ class ControlPanel(QTabWidget):
         metrics = data["metrics"]
         # 편집 중인 입력값과 선택한 회차의 관측 결과를 혼동하지 않도록 구분한다.
         lines = []
+        if "command_count" in metrics:
+            planning = metrics.get("planning", {})
+            increase = planning.get("selected_increase_mm")
+            route = f"상승 +{increase} mm" if increase is not None else "경로 미선택"
+            crossing = planning.get("measured_clearance_mm")
+            clearance = f" · 펜스 위 {crossing:.1f} mm" if crossing is not None else ""
+            lines.append(f"{route} · 관절 명령 {metrics['command_count']}건{clearance}")
         if data.get("settings", {}).get("vision_guided"):
             vision = metrics.get("vision")
             self.show_observation(vision, data["number"])
-            if vision:
+            if vision and "planning" not in metrics:
                 errors = f"인식 오차 {vision['position_error_mm']:.2f} mm · {vision['angle_error_deg']:.2f}°"
                 if "control_angle_error_deg" in vision:
                     errors += (f"    제어 오차 {vision['control_position_error_mm']:.2f} mm"
@@ -319,6 +344,9 @@ class ControlPanel(QTabWidget):
         if self.pending and time.monotonic() - self.sent_at > 5:
             self.pending = None
             self.note.setText("실행 요청에 대한 응답이 없습니다.")
+            if self.paths.requested:
+                self.paths.outcome.setText(self.note.text())
+                self.paths.requested = False
         if not connected:
             self.status.setText("시뮬레이터 연결 대기")
             self.position.setText("부품 위치 수신 대기")
@@ -333,7 +361,9 @@ class ControlPanel(QTabWidget):
         self.fixed_mode.setEnabled(idle)
         self.vision_mode.setEnabled(idle)
         self.angle_editor.setEnabled(idle and self.vision_mode.isChecked())
-        self.start.setEnabled(connected and idle and self.publisher.get_subscription_count() > 0)
+        available = connected and idle and self.publisher.get_subscription_count() > 0
+        self.start.setEnabled(available)
+        self.paths.update_controls(available)
 
 
 class WorkcellWindow(QSplitter):
@@ -359,7 +389,9 @@ class WorkcellWindow(QSplitter):
         self.panel = ControlPanel(node, self.execution_log)
         self.views.addWidget(self.panel.cloud.canvas)
         self.views.addWidget(self.panel.rotation.canvas)
+        self.views.addWidget(self.panel.paths.canvas)
         self.panel.currentChanged.connect(self.select_view)
+        self.panel.paths.view_changed.connect(lambda: self.select_view(self.panel.currentIndex()))
         row.addWidget(self.panel)
         self.addWidget(self.workspace)
         self.addWidget(self.execution_log)
@@ -371,7 +403,9 @@ class WorkcellWindow(QSplitter):
 
     def select_view(self, index):
         panel = self.panel.widget(index)
-        if panel in (self.panel.cloud, self.panel.rotation):
+        if panel is self.panel.paths and panel.running:
+            self.views.setCurrentIndex(0)
+        elif panel in (self.panel.cloud, self.panel.rotation, self.panel.paths):
             self.views.setCurrentWidget(panel.canvas)
         else:
             self.views.setCurrentIndex(0)
