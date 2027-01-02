@@ -13,18 +13,19 @@
                     runner.py ----------------> /workcell/events
                           |                            |
                           v                            v
-                 cycle.py + plan.py              panel.py + cli.py
-                          |                         |
-                          |                         +--> execution_log.py
-                          v
-                    workcell.py  -------> assessment.py
-                      |       ^
-     joint_trajectory |       | /joint_states
-                      v       |
-                   ros2_control
-                      |       ^
-                      v       |
-                 Gazebo Harmonic
+     vision.py ---> cycle.py + plan.py           panel.py + cli.py
+         ^                |                         |
+         |                |                         +--> execution_log.py
+   point_cloud.py         v
+         |          workcell.py  ----------> assessment.py
+         |                  |        ^
+    depth/points            |        | /joint_states
+         | joint_trajectory |        |
+         |                  v        |
+         |               ros2_control
+         |                  |        ^
+         |                  v        |
+         +------------ Gazebo Harmonic
                       |
                       +<-- create / remove <--- rotation_capture.py <-- rotation_view.py
                       +<-- set_pose_vector -------------+                    |
@@ -68,6 +69,18 @@ docker compose --profile display up -d
 3. **닫힘 목표를 50mm**로 바꿔 실행한다. 폭 40mm 부품을 잡지 못해 파지 단계에서 실패해야 한다. 다음 실행이 수락되면 이전 결과표와 화면 로그가 비워진다.
 
 [이송과 마찰 실습](docs/verification.md#이송과-마찰-실습) · [수동 조작](#관절-수동-조작) · [판정 기준과 실패 재현](docs/verification.md)
+
+## 비전 기반 파지
+
+**자동 이송 검증 → 비전 기반 파지**에서 주황색 부품의 각도를 30°로 놓고 **이송 검증 시작**을 누른다. 출발 좌표와 각도는 시험 장면을 만드는 값이다. 매 회차 새로 촬영한 윗면의 중심과 긴 변 방향으로 로봇의 목표를 계산한다.
+
+| 실습 조건 | 확인할 동작 |
+|---|---|
+| 30° · 닫힘 목표 36mm | 윗면 좌표와 점 수를 보고 기준각 → 추정각 → 목표각 → 하강 후 실제 각도를 비교한다. |
+| 135° · 출발 X 520, Y 220mm | 부품의 180° 대칭 때문에 약 −45°로도 같은 방향으로 잡을 수 있다. |
+| 45° · 닫힘 목표 50mm | 부품 폭이 40mm라 파지 단계에서 FAIL을 기록하고 상승 전에 복귀한다. |
+
+회차 행에서 인식·제어 오차와 파지 결과를 확인한다. 측정 영역에 마우스를 올리면 목표 설정 오차가 보인다. [측정 기준과 좌표 변환](docs/verification.md#비전-기반-파지)을 참고한다.
 
 ## 깊이 카메라
 
@@ -141,6 +154,8 @@ docker compose --profile display up -d
 
 ```bash
 ./automation/run.sh --repeats 3
+./automation/run.sh --vision-guided --part-angle 30 --repeats 2
+./automation/run.sh --vision-guided --part-angle 135 --pick-x 520 --pick-y 220
 ./automation/run.sh --transfer-seconds 1.0 --mass-grams 200 --friction-coefficient 1.0
 ./automation/run.sh --pick-x 520 --pick-y 220 --place-x 490 --place-y -220
 ./automation/run.sh --grip-width 40   # 부품 폭과 동일한 목표로 접촉 근거 부족 재현
@@ -180,8 +195,9 @@ docker compose exec simulator /ros_entrypoint.sh ros2 topic echo /joint_states -
 | [회전 화면](services/rotation_view.py) · [시편 배치와 수신](services/rotation_capture.py) · [회전 측정](automation/rotation.py) · [검증 코드](tests/test_rotation.py) | 두 경계 상자, 윗면 중심, 긴 변 방향과 각도 오차 비교 |
 | [실행 로그](services/execution_log.py) | 단계별 측정 원문과 회차별 필터 |
 | [동작 계획](automation/plan.py) · [실행 순서](automation/cycle.py) | 수직 파지 역기구학 및 관절 궤적 실행 |
+| [비전 기반 파지](automation/vision.py) · [검증 코드](tests/test_vision.py) | 윗면 점군에서 파지 목표 계산, 인식·목표 설정·제어 오차 판정 |
 | [물리 상태 관측](automation/workcell.py) · [판정](automation/assessment.py) | 부품·손가락 좌표 수집, 실제 상승과 위치 오차 검증 |
 
 [제조사 로봇 모델](https://github.com/UniversalRobots/Universal_Robots_ROS2_Description)과 [Gazebo 연동 플러그인](https://control.ros.org/jazzy/doc/gz_ros2_control/doc/index.html)을 사용한다. 지정한 작업 구역과 방향에서만 시험한다. 그리퍼는 위치 제어 방식이며 파지력을 측정하지 않는다. 실물 로봇 제어용으로 사용할 수 없다.
 
-**향후 계획** · 영상 기반 파지 목표 연동, MoveIt 2 경로 계획과 충돌 회피, 컨베이어 연동 및 장시간 안정성 시험.
+**향후 계획** · MoveIt 2 경로 계획과 충돌 회피, 컨베이어 연동 및 장시간 안정성 시험.

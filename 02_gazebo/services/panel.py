@@ -58,6 +58,24 @@ class ControlPanel(QTabWidget):
         self.status = QLabel("시뮬레이터 연결 대기", objectName="status")
         layout.addWidget(self.status)
 
+        # 출발 좌표와 각도는 실습용 부품을 놓는 값이다. 비전 모드의 파지 목표는 촬영 후 결정한다.
+        mode = QHBoxLayout()
+        self.fixed_mode = QPushButton("지정 좌표", objectName="cameraMode")
+        self.vision_mode = QPushButton("비전 기반 파지", objectName="cameraMode")
+        self.vision_mode.setToolTip("주황색 부품을 촬영해 측정한 중심과 회전각으로 접근합니다.")
+        for button in (self.fixed_mode, self.vision_mode):
+            button.setCheckable(True)
+            button.setAutoExclusive(True)
+            mode.addWidget(button)
+        self.fixed_mode.setChecked(True)
+        mode.addSpacing(6)
+        mode.addWidget(QLabel("부품 각도", objectName="caption"))
+        self.angle_editor = self.editor("part_angle", 5, "°")
+        self.last_vision_angle = 30
+        self.angle_editor.setEnabled(False)
+        mode.addWidget(self.angle_editor)
+        layout.addLayout(mode)
+
         # 화면과 터미널은 같은 범위와 기본값을 사용한다. 시간은 9단계 중 이송에만 적용한다.
         grid = QGridLayout()
         grid.setVerticalSpacing(5)
@@ -93,7 +111,9 @@ class ControlPanel(QTabWidget):
             self.fields[key].valueChanged.connect(self.update_force)
         self.update_force()
         layout.addLayout(conditions)
-        layout.addWidget(QLabel("부품 폭 40 mm   ·   이송 시간은 상승 후 배치 직전까지의 설정값", objectName="caption"))
+        self.hint = QLabel("부품 폭 40 mm   ·   입력한 출발 좌표로 접근합니다.", objectName="caption")
+        self.vision_mode.toggled.connect(self.configure_mode)
+        layout.addWidget(self.hint)
         self.start = QPushButton("이송 검증 시작", objectName="execute")
         self.start.setFixedHeight(44)
         self.start.setEnabled(False)
@@ -102,6 +122,9 @@ class ControlPanel(QTabWidget):
 
         self.position = QLabel("부품 위치 수신 대기")
         layout.addWidget(self.position)
+        self.observation = QLabel(objectName="observation")
+        self.observation.hide()
+        layout.addWidget(self.observation)
         layout.addWidget(QLabel("상승 ≥ 175 mm    ·    최종 위치 오차 ≤ 5 mm", objectName="caption"))
         self.table = QTableWidget(0, 5)
         self.table.setMinimumHeight(100)
@@ -140,6 +163,15 @@ class ControlPanel(QTabWidget):
         self.editors.append(editor)
         return editor
 
+    def configure_mode(self, enabled):
+        """지정 좌표는 항상 0°다. 비전 모드로 돌아오면 직전 실습 각도를 불러온다."""
+        if not enabled:
+            self.last_vision_angle = self.fields["part_angle"].value()
+        self.fields["part_angle"].setValue(self.last_vision_angle if enabled else 0)
+        self.angle_editor.setEnabled(enabled and not self.active and not self.pending)
+        self.hint.setText("출발 좌표와 각도로 부품을 놓고 카메라로 파지 목표를 찾습니다."
+                          if enabled else "부품 폭 40 mm   ·   입력한 출발 좌표로 접근합니다.")
+
     def update_force(self):
         settings = Settings(mass_grams=self.fields["mass_grams"].value(),
                             friction_coefficient=self.fields["friction_coefficient"].value())
@@ -149,6 +181,7 @@ class ControlPanel(QTabWidget):
         self.pending = uuid4().hex
         self.sent_at = time.monotonic()
         settings = {key: field.value() for key, field in self.fields.items()}
+        settings["vision_guided"] = self.vision_mode.isChecked()
         self.publisher.publish(String(data=json.dumps({"token": self.pending, "settings": settings})))
         self.start.setEnabled(False)
 
@@ -160,8 +193,14 @@ class ControlPanel(QTabWidget):
             self.results.clear()
             self.table.setRowCount(0)
             self.note.setText("실제 부품과 손가락 위치를 측정하고 있습니다.")
+            guided = data["settings"].get("vision_guided", False)
+            (self.vision_mode if guided else self.fixed_mode).setChecked(True)
             for key, value in data["settings"].items():
-                self.fields[key].setValue(value)
+                if key in self.fields:
+                    self.fields[key].setValue(value)
+            self.observation.setVisible(guided)
+            self.observation.setText("카메라 측정 대기")
+            self.observation.setToolTip("")
             self.pending = None
         self.execution_log.receive(message.data, data)
         if event == "rejected":
@@ -185,6 +224,8 @@ class ControlPanel(QTabWidget):
                 self.status.setText("●  실행 준비 완료")
         if self.active:
             self.status.setText(f"{data['number']} / {data['total']}회    ·    {data['stage']}")
+        if event == "measurement" and "vision" in data and self.execution_log.selected_number is None:
+            self.show_observation(data["vision"], data["number"])
         if event == "result":
             self.add_result(data)
         if was_active and not self.active:
@@ -196,6 +237,26 @@ class ControlPanel(QTabWidget):
             failed = sum(row["result"] == "FAIL" for row in self.results)
             incomplete = len(self.results) - passed - failed
             self.status.setText(f"통과 {passed}회    실패 {failed}회    미완료 {incomplete}회")
+
+    def show_observation(self, vision, number):
+        """촬영 직후와 하강 직후에 갱신하고 선택한 회차도 같은 형식으로 비교한다."""
+        if not vision:
+            self.observation.setText(f"{number}회 · 카메라 측정값 없음")
+            self.observation.setToolTip("")
+            return
+        x, y, top = vision["estimated_top_mm"]
+        # 179.99999°가 180.00°로 반올림되면 같은 방향인 0°로 표시한다. 로그는 원래 값이다.
+        reference = round(vision["reference_angle_deg"], 1) % 360
+        estimate = round(vision["estimated_angle_deg"], 2) % 180
+        actual = f"{vision['actual_angle_deg']:z.2f}°" if "actual_angle_deg" in vision else "—"
+        self.observation.setText(
+            f"{number}회  ·  윗면 (mm)   X {x:.2f}   Y {y:.2f}   Z {top:.2f}   ·   {vision['point_count']}점\n"
+            f"기준 {reference:.1f}°   추정 {estimate:.2f}°"
+            f"   목표 {vision['target_angle_deg']:z.2f}°   실제 {actual}")
+        self.observation.setToolTip(
+            "윗면은 로봇 베이스 기준입니다. 실제 각도는 하강 후 손가락 위치로 측정합니다.\n"
+            "직사각형은 180° 대칭이므로 추정각과 같은 방향 중 ±90° 이내의 목표를 씁니다.\n"
+            f"목표 설정 오차 {vision['target_position_error_mm']:.2f} mm · {vision['target_angle_error_deg']:.2f}°")
 
     def add_result(self, data):
         metrics = data["metrics"]
@@ -217,18 +278,28 @@ class ControlPanel(QTabWidget):
 
     def select_round(self, row, column):
         number = self.results[row]["number"]
-        if self.execution_log.selected_number != number:
-            self.execution_log.select(number)
+        self.execution_log.select(number)
+        # 다음 회차를 촬영하는 동안 이미 선택된 행을 다시 누르면 currentCellChanged가 오지 않는다.
+        self.details(row)
 
     def details(self, row, *_):
         if row < 0 or row >= len(self.results):
             return
         data = self.results[row]
-        if self.execution_log.selected_number is not None:
-            self.select_round(row, 0)
+        if self.execution_log.selected_number not in (None, data["number"]):
+            self.execution_log.select(data["number"])
         metrics = data["metrics"]
         # 편집 중인 입력값과 선택한 회차의 관측 결과를 혼동하지 않도록 구분한다.
         lines = []
+        if data.get("settings", {}).get("vision_guided"):
+            vision = metrics.get("vision")
+            self.show_observation(vision, data["number"])
+            if vision:
+                errors = f"인식 오차 {vision['position_error_mm']:.2f} mm · {vision['angle_error_deg']:.2f}°"
+                if "control_angle_error_deg" in vision:
+                    errors += (f"    제어 오차 {vision['control_position_error_mm']:.2f} mm"
+                               f" · {vision['control_angle_error_deg']:.2f}°")
+                lines.append(errors)
         if data["reason"]:
             lines.append(data["reason"])
         if data.get("recovery_reason"):
@@ -259,6 +330,9 @@ class ControlPanel(QTabWidget):
             self.manual.status.setText("자동 이송 중 · 수동 명령 잠금")
         for editor in self.editors:
             editor.setEnabled(idle)
+        self.fixed_mode.setEnabled(idle)
+        self.vision_mode.setEnabled(idle)
+        self.angle_editor.setEnabled(idle and self.vision_mode.isChecked())
         self.start.setEnabled(connected and idle and self.publisher.get_subscription_count() > 0)
 
 

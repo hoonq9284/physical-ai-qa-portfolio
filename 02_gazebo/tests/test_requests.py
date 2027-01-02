@@ -146,6 +146,48 @@ class PanelTest(unittest.TestCase):
         self.assertEqual(self.panel.manual.rejection, "자동 실행 중")
         self.assertIn("rejected", self.log.output.toPlainText())
 
+    def test_vision_mode_request(self):
+        """두 모드를 오가도 비전 전용 각도는 지정 좌표 요청에 섞이지 않고 다시 선택하면 복원된다."""
+        panel = self.panel
+        panel.vision_mode.click()
+        self.assertTrue(panel.angle_editor.isEnabled())
+        self.assertEqual(panel.fields["part_angle"].value(), 30)
+        panel.fields["part_angle"].setValue(135)
+        panel.fixed_mode.click()
+        self.assertFalse(panel.angle_editor.isEnabled())
+        self.assertEqual(panel.fields["part_angle"].value(), 0)
+        panel.vision_mode.click()
+        panel.submit()
+        sent = json.loads(panel.publisher.publish.call_args.args[0].data)
+        self.assertEqual(Settings(**sent["settings"]), Settings(vision_guided=True, part_angle=135))
+
+    def test_vision_rounds(self):
+        """선택한 회차에만 해당하는 관측치를 표시하고 미측정 회차에 이전 결과를 복사하지 않는다."""
+        panel = self.panel
+        state = dict(active=True, settings=dict(vision_guided=True, part_angle=135),
+                     stage="카메라 인식", number=1, total=2)
+        panel.receive(message(event="start", **state))
+        vision = dict(point_count=432, estimated_top_mm=[520, 220, 60], reference_angle_deg=135,
+                      estimated_angle_deg=135, target_angle_deg=-45, position_error_mm=0.2,
+                      target_position_error_mm=0, target_angle_error_deg=0, angle_error_deg=0)
+        panel.receive(message(event="measurement", vision=vision, **state))
+        self.assertIn("실제 —", panel.observation.text())
+        vision.update(actual_angle_deg=-44.9, control_angle_error_deg=0.1, control_position_error_mm=0.2)
+        panel.receive(message(event="result", result="FAIL", reason="파지 실패",
+                              metrics=dict(vision=vision), **state))
+        self.assertIn("실제 -44.90°", panel.observation.text())
+        state["number"] = 2
+        panel.receive(message(event="measurement", vision=vision, **state))
+        self.assertIn("2회", panel.observation.text())
+        panel.select_round(0, 0)
+        self.assertIn("1회", panel.observation.text())
+        panel.execution_log.select(None)
+        panel.receive(message(event="result", result="INCOMPLETE", reason="점군 누락", metrics={}, **state))
+        self.assertIn("측정값 없음", panel.observation.text())
+        panel.table.setCurrentCell(0, 0)
+        self.assertIn("목표 -45.00°", panel.observation.text())
+        self.assertIn("제어 오차 0.20 mm", panel.note.text())
+
     def test_recovery_details(self):
         """회차가 종료되어도 판정 근거에는 최초 실패와 복구 중단이 모두 남는다."""
         state = dict(active=True, settings={}, stage="파지", number=1, total=1)

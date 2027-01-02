@@ -53,7 +53,11 @@ def run(node, settings):
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description="제조 작업대 자동 이송 검증 (위치·폭 mm, 질량 g, 이송 시간 초)")
     for key, value in asdict(Settings()).items():
-        parser.add_argument("--" + key.replace("_", "-"), type=type(value), default=value)
+        flag = "--" + key.replace("_", "-")
+        if isinstance(value, bool):
+            parser.add_argument(flag, action="store_true", help="출발 위치에 놓은 부품을 점군으로 찾아 파지")
+        else:
+            parser.add_argument(flag, type=type(value), default=value)
     try:
         settings = Settings(**vars(parser.parse_args()))
         rclpy.init(args=[])
